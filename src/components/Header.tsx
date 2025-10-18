@@ -18,10 +18,22 @@ export const Header = () => {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center gap-3">
-          <img src={logo} alt="NBM Academy" className="h-10 w-auto" />
-          <span className="text-xl font-bold text-foreground">NBM Academy</span>
+        <Link
+          to="/"
+          className="flex items-center gap-2 group hover:opacity-90 transition-all duration-300"
+        >
+          <div className="relative flex items-center justify-center rounded-xl p-2 shadow-md group-hover:shadow-lg">
+            <img
+              src={logo}
+              alt="NBM Academy Logo"
+              className="h-8 w-8 object-contain"
+            />
+          </div>
+          <span className="text-2xl font-extrabold tracking-wide text-[#426384] group-hover:text-[#2e4b64] transition-colors duration-300">
+            NBM<span className="text-muted-foreground font-semibold ml-1">Academy</span>
+          </span>
         </Link>
+
 
         <div className="flex items-center gap-4">
           {isAuthenticated && (
