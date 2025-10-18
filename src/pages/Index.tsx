@@ -35,27 +35,30 @@ const Index = () => {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section
-          className="relative border-b bg-cover bg-center bg-no-repeat py-28 md:py-36"
-          style={{
-            backgroundImage: `url('/images/home_hero.jpg')`,
-          }}
-        >
-          {/* Overlay for readability and cinematic depth */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/60 to-black/40" />
+        <section className="border-b">
+          <div className="container mx-auto px-6">
+            <div
+              className="relative bg-cover bg-center bg-no-repeat overflow-hidden"
+              style={{
+                backgroundImage: `url('/images/home_hero.jpg')`,
+                minHeight: '400px',
+              }}
+            >
+              {/* Overlay for readability and cinematic depth */}
+              <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/60 to-black/40" />
 
-          <div className="relative container mx-auto text-center px-6">
+              <div className="relative text-center px-6 py-20 md:py-28">
             {/* Title */}
             <h1
               className="mb-6 bg-gradient-to-r from-white via-gray-200 to-gray-400 bg-clip-text text-transparent 
-                        text-5xl font-extrabold tracking-tight drop-shadow-2xl md:text-6xl lg:text-7xl"
+                        text-3xl font-extrabold tracking-tight drop-shadow-2xl md:text-4xl lg:text-5xl"
             >
               {t('welcomeTitle')}
             </h1>
 
             {/* Subtitle */}
             <p
-              className="mx-auto mb-10 max-w-3xl text-lg md:text-xl text-gray-200 font-medium 
+              className="mx-auto mb-10 max-w-3xl text-base md:text-lg text-gray-200 font-medium 
                         leading-relaxed drop-shadow-md tracking-wide"
             >
               {t('welcomeSubtitle')}
@@ -82,6 +85,8 @@ const Index = () => {
               >
                 Search
               </Button>
+            </div>
+              </div>
             </div>
           </div>
         </section>
