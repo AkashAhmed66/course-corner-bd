@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { GraduationCap } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import logo from '@/assets/logo.png';
 
 export const Footer = () => {
   const { t } = useLanguage();
@@ -10,11 +10,9 @@ export const Footer = () => {
       <div className="container py-12">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
           <div className="space-y-4">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
-                <GraduationCap className="h-6 w-6 text-primary-foreground" />
-              </div>
-              <span className="text-xl font-bold text-primary">LearnHub</span>
+            <Link to="/" className="flex items-center gap-3">
+              <img src={logo} alt="NBM Academy" className="h-10 w-auto" />
+              <span className="text-xl font-bold text-foreground">NBM Academy</span>
             </Link>
             <p className="text-sm text-muted-foreground">
               Your trusted platform for online learning and skill development.
@@ -86,7 +84,7 @@ export const Footer = () => {
         </div>
 
         <div className="mt-8 border-t pt-8 text-center text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} LearnHub. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} NBM Academy. All rights reserved.</p>
         </div>
       </div>
     </footer>
