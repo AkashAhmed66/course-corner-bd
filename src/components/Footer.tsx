@@ -100,7 +100,7 @@ export const Footer = () => {
 
         {/* Bottom Bar */}
         <div className="mt-8 border-t border-gray-500 pt-8 text-center text-sm text-gray-300">
-          <p>&copy; {new Date().getFullYear()} NBM Academy. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} NBM International Ltd. All rights reserved.</p>
         </div>
       </div>
     </footer>
