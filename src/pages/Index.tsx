@@ -35,8 +35,14 @@ const Index = () => {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="border-b bg-gradient-to-br from-primary/5 via-accent/5 to-background py-20">
-          <div className="container text-center">
+        <section
+          className="relative border-b bg-gradient-to-br from-primary/5 via-accent/5 to-background py-20 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: `url('/images/home_hero.jpg')`,
+          }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-accent/10 to-background/80" />
+          <div className="relative container text-center">
             <h1 className="mb-4 text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl">
               {t('welcomeTitle')}
             </h1>
@@ -57,6 +63,7 @@ const Index = () => {
             </div>
           </div>
         </section>
+
 
         {/* Courses Section */}
         <section className="container py-12">
