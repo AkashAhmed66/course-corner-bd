@@ -17,7 +17,7 @@ const translations = {
     dashboard: 'Dashboard',
     
     // Landing
-    welcomeTitle: 'Welcome to Learn Platform',
+    welcomeTitle: 'Welcome to NBM Academy',
     welcomeSubtitle: 'Enhance your skills with our comprehensive courses',
     allCategories: 'All Categories',
     searchPlaceholder: 'Search courses...',
