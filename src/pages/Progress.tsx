@@ -1,0 +1,86 @@
+import { useNavigate } from 'react-router-dom';
+import { SidebarProvider } from '@/components/ui/sidebar';
+import { AppSidebar } from '@/components/AppSidebar';
+import { Header } from '@/components/Header';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Progress as ProgressBar } from '@/components/ui/progress';
+import { TrendingUp, BookOpen } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { courses } from '@/data/courses';
+import { Button } from '@/components/ui/button';
+import { useLanguage } from '@/contexts/LanguageContext';
+
+const Progress = () => {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+  const { t } = useLanguage();
+
+  if (!isAuthenticated) {
+    navigate('/login');
+    return null;
+  }
+
+  // Mock progress data for demo
+  const progressData = courses.slice(0, 4).map((course, index) => ({
+    ...course,
+    progress: [80, 45, 100, 20][index],
+    completedParts: [8, 5, 12, 2][index],
+    totalParts: [10, 11, 12, 10][index],
+  }));
+
+  return (
+    <SidebarProvider>
+      <div className="min-h-screen flex w-full">
+        <AppSidebar />
+        <div className="flex-1 flex flex-col">
+          <Header />
+          <main className="flex-1 p-6">
+            <div className="max-w-6xl mx-auto space-y-6">
+              <div>
+                <h1 className="text-3xl font-bold">{t('progress')}</h1>
+                <p className="text-muted-foreground mt-2">Track your learning progress</p>
+              </div>
+
+              <div className="grid gap-4">
+                {progressData.map((course) => (
+                  <Card key={course.id}>
+                    <CardHeader>
+                      <CardTitle className="flex items-center justify-between">
+                        <span className="flex items-center gap-2">
+                          <BookOpen className="h-5 w-5 text-primary" />
+                          {course.title}
+                        </span>
+                        <span className="text-sm font-normal text-muted-foreground">
+                          {course.completedParts}/{course.totalParts} parts
+                        </span>
+                      </CardTitle>
+                      <CardDescription>{course.description}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span>Progress</span>
+                          <span className="font-medium">{course.progress}%</span>
+                        </div>
+                        <ProgressBar value={course.progress} />
+                      </div>
+                      <Button
+                        onClick={() => navigate(`/learn/${course.id}`)}
+                        variant="outline"
+                        className="w-full"
+                      >
+                        Continue Learning
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </SidebarProvider>
+  );
+};
+
+export default Progress;

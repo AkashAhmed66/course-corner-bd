@@ -1,4 +1,4 @@
-import { Home, BookOpen, Heart, TrendingUp, User, Award } from 'lucide-react';
+import { Home, BookOpen, Heart, TrendingUp, User, Award, LogOut } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import {
   Sidebar,
@@ -9,22 +9,25 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarFooter,
   useSidebar,
 } from '@/components/ui/sidebar';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
 
 const menuItems = [
   { title: 'Home', url: '/', icon: Home, key: 'home' },
   { title: 'Dashboard', url: '/dashboard', icon: BookOpen, key: 'dashboard' },
-  { title: 'Certificates', url: '/dashboard', icon: Award, key: 'certificates' },
-  { title: 'Favorites', url: '/dashboard', icon: Heart, key: 'favorites' },
-  { title: 'Progress', url: '/dashboard', icon: TrendingUp, key: 'progress' },
-  { title: 'Profile', url: '/dashboard', icon: User, key: 'profile' },
+  { title: 'Certificates', url: '/certificates', icon: Award, key: 'certificates' },
+  { title: 'Favorites', url: '/favorites', icon: Heart, key: 'favorites' },
+  { title: 'Progress', url: '/progress', icon: TrendingUp, key: 'progress' },
+  { title: 'Profile', url: '/profile', icon: User, key: 'profile' },
 ];
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const { t } = useLanguage();
+  const { logout } = useAuth();
   const isCollapsed = state === 'collapsed';
 
   return (
@@ -55,6 +58,16 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={logout}>
+              <LogOut className="h-4 w-4" />
+              <span>{t('logout')}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
     </Sidebar>
   );
 }

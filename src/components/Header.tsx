@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Globe } from 'lucide-react';
 import logo from '@/assets/logo.png';
 import { Button } from '@/components/ui/button';
@@ -8,31 +8,36 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 
 export const Header = () => {
   const { language, setLanguage, t } = useLanguage();
-  const { user, logout, isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
-        <Link
-          to="/"
-          className="flex items-center gap-2 group hover:opacity-90 transition-all duration-300"
-        >
-          <div className="relative flex items-center justify-center rounded-xl p-2 shadow-md group-hover:shadow-lg">
-            <img
-              src={logo}
-              alt="NBM Academy Logo"
-              className="h-8 w-8 object-contain"
-            />
-          </div>
-          <span className="text-2xl font-extrabold tracking-wide text-[#426384] group-hover:text-[#2e4b64] transition-colors duration-300">
-            NBM<span className="text-muted-foreground font-semibold ml-1">Academy</span>
-          </span>
-        </Link>
+        <div className="flex items-center gap-2">
+          {isAuthenticated && <SidebarTrigger />}
+          <Link
+            to="/"
+            className="flex items-center gap-2 group hover:opacity-90 transition-all duration-300"
+          >
+            <div className="relative flex items-center justify-center rounded-xl p-2 shadow-md group-hover:shadow-lg">
+              <img
+                src={logo}
+                alt="NBM Academy Logo"
+                className="h-8 w-8 object-contain"
+              />
+            </div>
+            <span className="text-2xl font-extrabold tracking-wide text-[#426384] group-hover:text-[#2e4b64] transition-colors duration-300">
+              NBM<span className="text-muted-foreground font-semibold ml-1">Academy</span>
+            </span>
+          </Link>
+        </div>
 
 
         <div className="flex items-center gap-4">
@@ -59,14 +64,9 @@ export const Header = () => {
           </DropdownMenu>
 
           {isAuthenticated ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline">{user?.name}</Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={logout}>{t('logout')}</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button variant="outline" onClick={() => navigate('/profile')}>
+              {user?.name}
+            </Button>
           ) : (
             <>
               <Link to="/login">
