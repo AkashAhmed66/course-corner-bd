@@ -4,6 +4,8 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { CourseCard } from '@/components/CourseCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { AppSidebar } from '@/components/AppSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { courses } from '@/data/courses';
@@ -26,16 +28,21 @@ const Dashboard = () => {
   );
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
-
-      <main className="flex-1">
-        <div className="border-b bg-muted/50 py-12">
-          <div className="container">
-            <h1 className="text-3xl font-bold">My Learning Dashboard</h1>
-            <p className="mt-2 text-muted-foreground">Track your progress and continue learning</p>
-          </div>
-        </div>
+    <SidebarProvider>
+      <div className="flex min-h-screen w-full flex-col">
+        <Header />
+        <div className="flex flex-1 w-full">
+          <AppSidebar />
+          <main className="flex-1 w-full">
+            <div className="border-b bg-muted/50 py-12">
+              <div className="container flex items-center gap-4">
+                <SidebarTrigger />
+                <div className="flex-1">
+                  <h1 className="text-3xl font-bold">My Learning Dashboard</h1>
+                  <p className="mt-2 text-muted-foreground">Track your progress and continue learning</p>
+                </div>
+              </div>
+            </div>
 
         <div className="container py-12">
           <Tabs defaultValue="all" className="space-y-8">
@@ -107,11 +114,13 @@ const Dashboard = () => {
                 ))}
             </div>
           </div>
-        </div>
-      </main>
+          </div>
+        </main>
+      </div>
 
       <Footer />
     </div>
+    </SidebarProvider>
   );
 };
 

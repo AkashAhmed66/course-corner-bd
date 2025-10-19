@@ -1,3 +1,10 @@
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctAnswer: number; // index of correct option
+}
+
 export interface CoursePart {
   id: string;
   title: string;
@@ -6,6 +13,7 @@ export interface CoursePart {
   videoUrl?: string;
   imageUrl?: string;
   hasQuiz: boolean;
+  quiz?: QuizQuestion[];
 }
 
 export interface Course {
@@ -52,6 +60,31 @@ export const courses: Course[] = [
         content: 'Learn the building blocks of web development. Understand HTML structure, semantic elements, and CSS styling fundamentals including layouts, flexbox, and grid.',
         imageUrl: 'https://images.unsplash.com/photo-1523437113738-bbd3cc89fb19?w=600&h=300&fit=crop',
         hasQuiz: true,
+        quiz: [
+          {
+            id: 'WD101-1-Q1',
+            question: 'What does HTML stand for?',
+            options: [
+              'Hyper Text Markup Language',
+              'High Tech Modern Language',
+              'Home Tool Markup Language',
+              'Hyperlinks and Text Markup Language'
+            ],
+            correctAnswer: 0
+          },
+          {
+            id: 'WD101-1-Q2',
+            question: 'Which CSS property is used to change the text color?',
+            options: ['font-color', 'text-color', 'color', 'foreground-color'],
+            correctAnswer: 2
+          },
+          {
+            id: 'WD101-1-Q3',
+            question: 'What is the correct HTML element for inserting a line break?',
+            options: ['<break>', '<lb>', '<br>', '<newline>'],
+            correctAnswer: 2
+          }
+        ]
       },
       {
         id: 'WD101-2',
@@ -59,6 +92,26 @@ export const courses: Course[] = [
         duration: '3 hours',
         content: 'Deep dive into JavaScript programming. Master variables, functions, arrays, objects, DOM manipulation, and event handling.',
         hasQuiz: true,
+        quiz: [
+          {
+            id: 'WD101-2-Q1',
+            question: 'Which keyword is used to declare a variable in JavaScript?',
+            options: ['var', 'let', 'const', 'All of the above'],
+            correctAnswer: 3
+          },
+          {
+            id: 'WD101-2-Q2',
+            question: 'What will console.log(typeof []) output?',
+            options: ['array', 'object', 'list', 'undefined'],
+            correctAnswer: 1
+          },
+          {
+            id: 'WD101-2-Q3',
+            question: 'Which method is used to add an element to the end of an array?',
+            options: ['push()', 'pop()', 'shift()', 'unshift()'],
+            correctAnswer: 0
+          }
+        ]
       },
       {
         id: 'WD101-3',
@@ -66,6 +119,25 @@ export const courses: Course[] = [
         duration: '4 hours',
         content: 'Build dynamic user interfaces with React. Learn components, hooks, state management, and routing.',
         hasQuiz: true,
+        quiz: [
+          {
+            id: 'WD101-3-Q1',
+            question: 'What is a React Hook?',
+            options: [
+              'A function that lets you use state and other React features',
+              'A method to style components',
+              'A routing mechanism',
+              'A database connector'
+            ],
+            correctAnswer: 0
+          },
+          {
+            id: 'WD101-3-Q2',
+            question: 'Which hook is used for side effects in React?',
+            options: ['useState', 'useEffect', 'useContext', 'useReducer'],
+            correctAnswer: 1
+          }
+        ]
       },
       {
         id: 'WD101-4',
@@ -73,6 +145,25 @@ export const courses: Course[] = [
         duration: '3 hours',
         content: 'Create robust backend applications. Learn Node.js, Express, REST APIs, and database integration.',
         hasQuiz: true,
+        quiz: [
+          {
+            id: 'WD101-4-Q1',
+            question: 'What is Node.js?',
+            options: [
+              'A JavaScript runtime built on Chrome\'s V8 engine',
+              'A frontend framework',
+              'A database',
+              'A CSS preprocessor'
+            ],
+            correctAnswer: 0
+          },
+          {
+            id: 'WD101-4-Q2',
+            question: 'Which HTTP method is used to create a new resource?',
+            options: ['GET', 'POST', 'PUT', 'DELETE'],
+            correctAnswer: 1
+          }
+        ]
       },
     ],
   },

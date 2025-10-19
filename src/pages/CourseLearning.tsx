@@ -3,10 +3,13 @@ import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, CheckCircle2, Lock } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { Quiz } from '@/components/Quiz';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { AppSidebar } from '@/components/AppSidebar';
 import { courses } from '@/data/courses';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -23,6 +26,7 @@ const CourseLearning = () => {
   const [currentPartIndex, setCurrentPartIndex] = useState(0);
   const [completedParts, setCompletedParts] = useState<string[]>([]);
   const [quizPassed, setQuizPassed] = useState<Record<string, boolean>>({});
+  const [showQuiz, setShowQuiz] = useState(false);
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
@@ -59,12 +63,24 @@ const CourseLearning = () => {
   };
 
   const handleTakeQuiz = () => {
-    // Simulate quiz passing
-    setQuizPassed({ ...quizPassed, [currentPart.id]: true });
-    toast({
-      title: 'Quiz Passed!',
-      description: 'You can now proceed to the next part.',
-    });
+    setShowQuiz(true);
+  };
+
+  const handleQuizComplete = (passed: boolean) => {
+    if (passed) {
+      setQuizPassed({ ...quizPassed, [currentPart.id]: true });
+      toast({
+        title: 'Quiz Passed!',
+        description: 'You can now proceed to the next part.',
+      });
+    } else {
+      toast({
+        title: 'Quiz Not Passed',
+        description: 'Please review the material and try again.',
+        variant: 'destructive',
+      });
+    }
+    setShowQuiz(false);
   };
 
   const handleCompleteCourse = () => {
@@ -75,21 +91,27 @@ const CourseLearning = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
+    <SidebarProvider>
+      <div className="flex min-h-screen w-full flex-col">
+        <Header />
+        <div className="flex flex-1 w-full">
+          <AppSidebar />
 
-      <main className="flex-1">
-        <div className="border-b bg-muted/50 py-6">
-          <div className="container">
-            <h1 className="mb-2 text-2xl font-bold">{course.title}</h1>
-            <div className="flex items-center gap-4">
-              <Progress value={progress} className="flex-1" />
-              <span className="text-sm text-muted-foreground">
-                {Math.round(progress)}% Complete
-              </span>
+          <main className="flex-1 w-full">
+            <div className="border-b bg-muted/50 py-6">
+              <div className="container flex items-center gap-4">
+                <SidebarTrigger />
+                <div className="flex-1">
+                  <h1 className="mb-2 text-2xl font-bold">{course.title}</h1>
+                  <div className="flex items-center gap-4">
+                    <Progress value={progress} className="flex-1" />
+                    <span className="text-sm text-muted-foreground">
+                      {Math.round(progress)}% Complete
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
 
         <div className="container py-8">
           <div className="grid gap-8 lg:grid-cols-4">
@@ -178,7 +200,7 @@ const CourseLearning = () => {
                     <p className="text-muted-foreground">{currentPart.content}</p>
                   </div>
 
-                  {currentPart.hasQuiz && !quizPassed[currentPart.id] && (
+                  {currentPart.hasQuiz && !quizPassed[currentPart.id] && !showQuiz && (
                     <Card className="border-accent bg-accent/5">
                       <CardContent className="p-6">
                         <h3 className="mb-2 font-semibold">{t('quizRequired')}</h3>
@@ -188,6 +210,13 @@ const CourseLearning = () => {
                         <Button onClick={handleTakeQuiz}>{t('takeQuiz')}</Button>
                       </CardContent>
                     </Card>
+                  )}
+
+                  {showQuiz && currentPart.quiz && (
+                    <Quiz
+                      questions={currentPart.quiz}
+                      onComplete={handleQuizComplete}
+                    />
                   )}
 
                   <div className="flex items-center justify-between border-t pt-6">
@@ -219,11 +248,13 @@ const CourseLearning = () => {
               </Card>
             </div>
           </div>
-        </div>
-      </main>
+          </div>
+        </main>
+      </div>
 
       <Footer />
     </div>
+    </SidebarProvider>
   );
 };
 
