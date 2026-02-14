@@ -1,3 +1,4 @@
+import { apiService } from '@/services';
 import { createContext, useContext, useState, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -9,7 +10,7 @@ interface User {
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string) => boolean;
+  login: (email: string, password: string) => Promise<boolean>;
   register: (name: string, email: string, password: string) => boolean;
   logout: () => void;
   isAuthenticated: boolean;
@@ -28,9 +29,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const navigate = useNavigate();
 
-  const login = (email: string, password: string): boolean => {
+  const login = async (email: string, password: string): Promise<boolean> => {
     // Static authentication - any email/password works
     if (email && password) {
+      const response = await apiService.post('/login', {
+        email,
+        password,
+      });
+
+      console.log(`Logging in with email: ${email} and password: ${password}`);
       setUser({ ...DEMO_USER, email });
       return true;
     }

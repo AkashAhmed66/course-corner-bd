@@ -17,10 +17,13 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const success = await login(email, password);
     
-    if (login(email, password)) {
+    console.log(`Login attempt with email: ${email} and password: ${password} - Success: ${success}`);
+
+    if (success) {
       toast({
         title: 'Login Successful',
         description: 'Welcome back!',
