@@ -19,11 +19,11 @@ const Login = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = await login(email, password);
-    
-    console.log(`Login attempt with email: ${email} and password: ${password} - Success: ${success}`);
+    const result = await login(email, password);
 
-    if (success) {
+    console.log(`Login attempt with email: ${email} and password: ${password} - Success: ${result.success}`);
+
+    if (result.success) {
       toast({
         title: 'Login Successful',
         description: 'Welcome back!',
@@ -32,7 +32,7 @@ const Login = () => {
     } else {
       toast({
         title: 'Login Failed',
-        description: 'Please check your credentials.',
+        description: result.error || 'Please check your credentials.',
         variant: 'destructive',
       });
     }

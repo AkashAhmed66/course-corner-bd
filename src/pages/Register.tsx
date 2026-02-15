@@ -20,19 +20,19 @@ const Register = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    const success = await register(name, email, password);
-    
-    if (success) {
+
+    const result = await register(name, email, password);
+
+    if (result.success) {
       toast({
         title: 'Registration Successful',
-        description: 'Welcome to LearnHub!',
+        description: 'Please login to continue.',
       });
-      navigate('/dashboard');
+      navigate('/login');
     } else {
       toast({
         title: 'Registration Failed',
-        description: 'Please check your information.',
+        description: result.error || 'Please check your information.',
         variant: 'destructive',
       });
     }

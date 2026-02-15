@@ -10,8 +10,8 @@ interface User {
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string) => Promise<boolean>;
-  register: (name: string, email: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  register: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   isAuthenticated: boolean;
 }
@@ -45,7 +45,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
     // Static authentication - any email/password works
     if (email && password) {
       try {
@@ -55,28 +55,45 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
 
         console.log(`Logging in with email: ${email} and password: ${password}`);
-        
+        console.log('FULL LOGIN RESPONSE:', response);
+
         // Save tokens
         if (response.token) {
           apiService.saveToken(response.token, response.refreshToken);
         }
 
         // Set user data
+        // Prefer user data from response, then try to construct it, finally fallback to DEMO_USER
         const userData = response.user || { ...DEMO_USER, email };
-        setUser(userData);
-        localStorage.setItem('user', JSON.stringify(userData));
+
+        // If the API returns a user object with a name, use it. 
+        // Otherwise, if we have an email but no name, we might want to prompt for it or just use email part.
+        // For now, trust response.user if it exists.
+
+        if (response.user) {
+          console.log("Setting user from API response:", response.user);
+          setUser(response.user);
+          localStorage.setItem('user', JSON.stringify(response.user));
+        } else {
+          // Fallback for when API doesn't return user object (shouldn't happen with correct API)
+          console.warn("API did not return user object, falling back to basic info");
+          const fallbackUser = { ...DEMO_USER, email };
+          setUser(fallbackUser);
+          localStorage.setItem('user', JSON.stringify(fallbackUser));
+        }
+
         setIsAuthenticated(true);
-        
-        return true;
-      } catch (error) {
+
+        return { success: true };
+      } catch (error: any) {
         console.error('Login error:', error);
-        return false;
+        return { success: false, error: error.message || 'Login failed' };
       }
     }
-    return false;
+    return { success: false, error: 'Please check your credentials' };
   };
 
-  const register = async (name: string, email: string, password: string): Promise<boolean> => {
+  const register = async (name: string, email: string, password: string): Promise<{ success: boolean; error?: string }> => {
     // Static registration
     if (name && email && password) {
       try {
@@ -86,24 +103,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           password,
         });
 
-        // Save tokens
-        if (response.token) {
-          apiService.saveToken(response.token, response.refreshToken);
-        }
+        // Do not save tokens or set user on registration
+        // Just return success so the UI can redirect to login
 
-        // Set user data
-        const userData = response.user || { ...DEMO_USER, name, email };
-        setUser(userData);
-        localStorage.setItem('user', JSON.stringify(userData));
-        setIsAuthenticated(true);
-        
-        return true;
-      } catch (error) {
+        return { success: true };
+      } catch (error: any) {
         console.error('Registration error:', error);
-        return false;
+        return { success: false, error: error.message || 'Registration failed' };
       }
     }
-    return false;
+    return { success: false, error: 'Please check your information' };
   };
 
   const logout = () => {
