@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { courses } from '@/data/courses';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,18 +23,20 @@ const CourseDetail = () => {
 
   if (!course) {
     return (
-      <div className="flex min-h-screen flex-col">
-        <Header />
-        <div className="flex flex-1 items-center justify-center">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold">Course not found</h1>
-            <Link to="/">
-              <Button className="mt-4">Go back home</Button>
-            </Link>
+      <SidebarProvider>
+        <div className="flex min-h-screen flex-col">
+          <Header />
+          <div className="flex flex-1 items-center justify-center">
+            <div className="text-center">
+              <h1 className="text-2xl font-bold">Course not found</h1>
+              <Link to="/">
+                <Button className="mt-4">Go back home</Button>
+              </Link>
+            </div>
           </div>
+          <Footer />
         </div>
-        <Footer />
-      </div>
+      </SidebarProvider>
     );
   }
 
@@ -50,8 +53,9 @@ const CourseDetail = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
+    <SidebarProvider>
+      <div className="flex min-h-screen flex-col">
+        <Header />
 
       <main className="flex-1">
         {/* Hero Image */}
@@ -190,7 +194,8 @@ const CourseDetail = () => {
       </main>
 
       <Footer />
-    </div>
+      </div>
+    </SidebarProvider>
   );
 };
 

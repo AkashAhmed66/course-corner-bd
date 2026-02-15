@@ -4,6 +4,7 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { courses } from '@/data/courses';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -35,8 +36,9 @@ const Certificate = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
+    <SidebarProvider>
+      <div className="flex min-h-screen flex-col">
+        <Header />
 
       <main className="flex-1 bg-muted/50">
         <div className="container py-16">
@@ -116,7 +118,8 @@ const Certificate = () => {
       </main>
 
       <Footer />
-    </div>
+      </div>
+    </SidebarProvider>
   );
 };
 

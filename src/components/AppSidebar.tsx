@@ -16,8 +16,8 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 
 const menuItems = [
-  { title: 'Home', url: '/', icon: Home, key: 'home' },
-  { title: 'Dashboard', url: '/dashboard', icon: BookOpen, key: 'dashboard' },
+  // { title: 'Home', url: '/', icon: Home, key: 'home' },
+  { title: 'Dashboard', url: '/dashboard', icon: Home, key: 'dashboard' },
   { title: 'Certificates', url: '/certificates', icon: Award, key: 'certificates' },
   { title: 'Favorites', url: '/favorites', icon: Heart, key: 'favorites' },
   { title: 'Progress', url: '/progress', icon: TrendingUp, key: 'progress' },

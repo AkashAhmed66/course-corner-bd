@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, CheckCircle2, Lock } from 'lucide-react';
 import { Header } from '@/components/Header';
-import { Footer } from '@/components/Footer';
 import { Quiz } from '@/components/Quiz';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { courses } from '@/data/courses';
 import { useAuth } from '@/contexts/AuthContext';
@@ -92,29 +91,23 @@ const CourseLearning = () => {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full flex-col">
-        <Header />
-        <div className="flex flex-1 w-full">
-          <AppSidebar />
-
-          <main className="flex-1 w-full">
-            <div className="border-b bg-muted/50 py-6">
-              <div className="container flex items-center gap-4">
-                <SidebarTrigger />
-                <div className="flex-1">
-                  <h1 className="mb-2 text-2xl font-bold">{course.title}</h1>
-                  <div className="flex items-center gap-4">
-                    <Progress value={progress} className="flex-1" />
-                    <span className="text-sm text-muted-foreground">
-                      {Math.round(progress)}% Complete
-                    </span>
-                  </div>
+      <div className="min-h-screen flex w-full">
+        <AppSidebar />
+        <div className="flex-1 flex flex-col">
+          <Header />
+          <main className="flex-1 p-6">
+            <div className="max-w-7xl mx-auto space-y-6">
+              <div>
+                <h1 className="mb-2 text-3xl font-bold">{course.title}</h1>
+                <div className="flex items-center gap-4">
+                  <Progress value={progress} className="flex-1 max-w-md" />
+                  <span className="text-sm text-muted-foreground">
+                    {Math.round(progress)}% Complete
+                  </span>
                 </div>
               </div>
-            </div>
 
-        <div className="container py-8">
-          <div className="grid gap-8 lg:grid-cols-4">
+              <div className="grid gap-8 lg:grid-cols-4">
             {/* Left Sidebar - Parts List */}
             <div className="lg:col-span-1">
               <Card>
@@ -248,12 +241,10 @@ const CourseLearning = () => {
               </Card>
             </div>
           </div>
-          </div>
-        </main>
+            </div>
+          </main>
+        </div>
       </div>
-
-      <Footer />
-    </div>
     </SidebarProvider>
   );
 };

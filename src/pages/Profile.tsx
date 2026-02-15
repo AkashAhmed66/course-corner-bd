@@ -12,16 +12,19 @@ import { User, Award, BookOpen, Share2, Facebook, Twitter, Linkedin, Github } fr
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Separator } from '@/components/ui/separator';
+import { useEffect } from 'react';
 
 const Profile = () => {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
   const { t } = useLanguage();
 
-  if (!isAuthenticated) {
-    navigate('/login');
-    return null;
-  }
+  useEffect(() => {
+    console.log(`Profile page accessed - Authenticated: ${isAuthenticated}, User: ${user ? user.name : 'No user'}`);
+    if (!isAuthenticated) {
+      navigate("/login");
+    }
+  }, [isAuthenticated, navigate]);
 
   const stats = {
     coursesCompleted: 2,

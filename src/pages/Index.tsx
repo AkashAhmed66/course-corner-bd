@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -12,11 +12,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { courses, categories } from '@/data/courses';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 
 const Index = () => {
   const { t } = useLanguage();
+  const navigate = useNavigate();
+  const { isAuthenticated, user } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -29,97 +34,104 @@ const Index = () => {
     return matchesCategory && matchesSearch;
   });
 
+  useEffect(() => {
+      if (isAuthenticated) {
+        navigate("/dashboard");
+      }
+    }, [isAuthenticated, navigate]);
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
+    <SidebarProvider>
+      <div className="flex min-h-screen flex-col w-full">
+        <Header />
+        <main className="flex-1 w-full">
+          {/* Hero Section */}
+          <section
+            className="relative border-b bg-cover bg-center bg-no-repeat py-32 md:py-40"
+            style={{
+              backgroundImage: `url('/images/home_hero.jpg')`,
+            }}
+          >
+            {/* Overlay for readability and cinematic depth */}
+            <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/60 to-black/40" />
 
-      <main className="flex-1">
-        {/* Hero Section */}
-        <section
-          className="relative border-b bg-cover bg-center bg-no-repeat py-32 md:py-40"
-          style={{
-            backgroundImage: `url('/images/home_hero.jpg')`,
-          }}
-        >
-          {/* Overlay for readability and cinematic depth */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/60 to-black/40" />
-
-          <div className="relative container mx-auto text-center px-6">
-            {/* Title */}
-            <h1
-              className="mb-6 bg-gradient-to-r from-white via-gray-200 to-gray-400 bg-clip-text text-transparent 
+            <div className="relative container mx-auto text-center px-6">
+              {/* Title */}
+              <h1
+                className="mb-6 bg-gradient-to-r from-white via-gray-200 to-gray-400 bg-clip-text text-transparent 
                         text-3xl font-extrabold tracking-tight drop-shadow-2xl md:text-4xl lg:text-5xl"
-            >
-              {t('welcomeTitle')}
-            </h1>
-
-            {/* Subtitle */}
-            <p
-              className="mx-auto mb-10 max-w-3xl text-base md:text-lg text-gray-200 font-medium 
-                        leading-relaxed drop-shadow-md tracking-wide"
-            >
-              {t('welcomeSubtitle')}
-            </p>
-
-            {/* Search Bar */}
-            <div
-              className="mx-auto flex max-w-2xl gap-3 rounded-2xl bg-white/10 p-2 backdrop-blur-md 
-                        shadow-lg hover:shadow-2xl transition-all duration-300"
-            >
-              <div className="relative flex-1">
-                <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-300" />
-                <Input
-                  placeholder={t('searchPlaceholder')}
-                  className="pl-12 bg-transparent border-none text-white placeholder:text-gray-400 
-                            focus:ring-0 focus:outline-none"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-              <Button
-                className="rounded-xl bg-primary px-6 font-semibold text-white shadow-md 
-                          hover:bg-primary/90 hover:shadow-lg transition-all duration-200"
               >
-                Search
-              </Button>
+                {t('welcomeTitle')}
+              </h1>
+
+              {/* Subtitle */}
+              <p
+                className="mx-auto mb-10 max-w-3xl text-base md:text-lg text-gray-200 font-medium 
+                        leading-relaxed drop-shadow-md tracking-wide"
+              >
+                {t('welcomeSubtitle')}
+              </p>
+
+              {/* Search Bar */}
+              <div
+                className="mx-auto flex max-w-2xl gap-3 rounded-2xl bg-white/10 p-2 backdrop-blur-md 
+                        shadow-lg hover:shadow-2xl transition-all duration-300"
+              >
+                <div className="relative flex-1">
+                  <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-300" />
+                  <Input
+                    placeholder={t('searchPlaceholder')}
+                    className="pl-12 bg-transparent border-none text-white placeholder:text-gray-400 
+                            focus:ring-0 focus:outline-none"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+                <Button
+                  className="rounded-xl bg-primary px-6 font-semibold text-white shadow-md 
+                          hover:bg-primary/90 hover:shadow-lg transition-all duration-200"
+                >
+                  Search
+                </Button>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Courses Section */}
-        <section className="container py-12">
-          <div className="mb-8 flex items-center justify-between">
-            <h2 className="text-2xl font-bold">Explore Courses</h2>
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-              <SelectTrigger className="w-[200px]">
-                <SelectValue placeholder={t('allCategories')} />
-              </SelectTrigger>
-              <SelectContent>
-                {categories.map((category) => (
-                  <SelectItem key={category} value={category}>
-                    {category}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredCourses.map((course) => (
-              <CourseCard key={course.id} course={course} />
-            ))}
-          </div>
-
-          {filteredCourses.length === 0 && (
-            <div className="py-12 text-center">
-              <p className="text-muted-foreground">No courses found matching your criteria.</p>
+          {/* Courses Section */}
+          <section className="container py-12">
+            <div className="mb-8 flex items-center justify-between">
+              <h2 className="text-2xl font-bold">Explore Courses</h2>
+              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue placeholder={t('allCategories')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((category) => (
+                    <SelectItem key={category} value={category}>
+                      {category}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          )}
-        </section>
-      </main>
 
-      <Footer />
-    </div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredCourses.map((course) => (
+                <CourseCard key={course.id} course={course} />
+              ))}
+            </div>
+
+            {filteredCourses.length === 0 && (
+              <div className="py-12 text-center">
+                <p className="text-muted-foreground">No courses found matching your criteria.</p>
+              </div>
+            )}
+          </section>
+        </main>
+
+        <Footer />
+      </div>
+    </SidebarProvider>
   );
 };
 

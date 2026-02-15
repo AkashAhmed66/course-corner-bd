@@ -46,7 +46,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
-    // Static authentication - any email/password works
     if (email && password) {
       try {
         const response = await apiService.post<{ token: string; refreshToken?: string; user?: User }>('/login', {
@@ -54,36 +53,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           password,
         });
 
-        console.log(`Logging in with email: ${email} and password: ${password}`);
-        console.log('FULL LOGIN RESPONSE:', response);
-
-        // Save tokens
         if (response.token) {
           apiService.saveToken(response.token, response.refreshToken);
         }
 
-        // Set user data
-        // Prefer user data from response, then try to construct it, finally fallback to DEMO_USER
-        const userData = response.user || { ...DEMO_USER, email };
+        const loggedInUser = await apiService.get("/profile");
 
-        // If the API returns a user object with a name, use it. 
-        // Otherwise, if we have an email but no name, we might want to prompt for it or just use email part.
-        // For now, trust response.user if it exists.
-
-        if (response.user) {
-          console.log("Setting user from API response:", response.user);
-          setUser(response.user);
-          localStorage.setItem('user', JSON.stringify(response.user));
-        } else {
-          // Fallback for when API doesn't return user object (shouldn't happen with correct API)
-          console.warn("API did not return user object, falling back to basic info");
-          const fallbackUser = { ...DEMO_USER, email };
-          setUser(fallbackUser);
-          localStorage.setItem('user', JSON.stringify(fallbackUser));
-        }
-
+        setUser(loggedInUser);
+        localStorage.setItem('user', JSON.stringify(loggedInUser));
+        
         setIsAuthenticated(true);
-
         return { success: true };
       } catch (error: any) {
         console.error('Login error:', error);
