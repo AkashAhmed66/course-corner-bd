@@ -164,6 +164,19 @@ class ApiService {
     const response = await this.axiosInstance.delete<any, ApiResponse<T>>(url, config);
     return response.data;
   }
+
+  /**
+   * Get request that returns the full response body, useful for paginated responses
+   * or when the API doesn't follow the { data: T } wrapper convention.
+   */
+  async getPaginated<T = any>(
+    url: string,
+    config?: AxiosRequestConfig
+  ): Promise<T> {
+    // We override the return type expectation here to get the full body
+    const response = await this.axiosInstance.get<T>(url, config);
+    return response.data;
+  }
 }
 
 // Export singleton instance

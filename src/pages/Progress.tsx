@@ -1,32 +1,71 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress as ProgressBar } from '@/components/ui/progress';
-import { TrendingUp, BookOpen } from 'lucide-react';
+import { TrendingUp, BookOpen, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { courses } from '@/data/courses';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { courseService } from '@/services/courseService';
+import { Course } from '@/types/course';
+
+interface CourseProgress extends Course {
+  progress: number;
+  completedParts: number;
+  totalParts: number;
+}
 
 const Progress = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
 
+  const [progressData, setProgressData] = useState<CourseProgress[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCourses = async () => {
+      setLoading(true);
+      try {
+        const response = await courseService.getAllCourses();
+        const allCourses = response.data;
+        // Mock progress data for demo
+        const mappedProgress = allCourses.slice(0, 4).map((course, index) => ({
+          ...course,
+          progress: [80, 45, 100, 20][index % 4],
+          completedParts: [8, 5, 12, 2][index % 4],
+          totalParts: [10, 11, 12, 10][index % 4],
+        }));
+        setProgressData(mappedProgress);
+      } catch (error) {
+        console.error("Failed to fetch progress", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (isAuthenticated) {
+      fetchCourses();
+    }
+  }, [isAuthenticated]);
+
   if (!isAuthenticated) {
     navigate('/login');
     return null;
   }
 
-  // Mock progress data for demo
-  const progressData = courses.slice(0, 4).map((course, index) => ({
-    ...course,
-    progress: [80, 45, 100, 20][index],
-    completedParts: [8, 5, 12, 2][index],
-    totalParts: [10, 11, 12, 10][index],
-  }));
+  if (loading) {
+    return (
+      <SidebarProvider>
+        <div className="min-h-screen flex w-full items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </SidebarProvider>
+    );
+  }
 
   return (
     <SidebarProvider>
@@ -54,7 +93,7 @@ const Progress = () => {
                           {course.completedParts}/{course.totalParts} parts
                         </span>
                       </CardTitle>
-                      <CardDescription>{course.description}</CardDescription>
+                      <CardDescription>{course.category?.name || 'Course'}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div className="space-y-2">

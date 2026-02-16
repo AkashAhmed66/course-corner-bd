@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { CourseCard } from '@/components/CourseCard';
@@ -7,24 +7,79 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { courses } from '@/data/courses';
+import { courseService } from '@/services/courseService';
+import { Course } from '@/types/course';
+import { Loader2 } from 'lucide-react';
 
 const Dashboard = () => {
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
 
-  // Static enrollment data for demo
-  const [enrolledCourses] = useState([courses[0].id, courses[1].id]);
-  const [inProgressCourses] = useState([courses[0].id]);
-  const [completedCourses] = useState([courses[1].id]);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Static enrollment data for demo - using IDs
+  const [enrolledCourseIds, setEnrolledCourseIds] = useState<number[]>([]);
+  const [inProgressCourseIds, setInProgressCourseIds] = useState<number[]>([]);
+  const [completedCourseIds, setCompletedCourseIds] = useState<number[]>([]);
+
+  useEffect(() => {
+    const fetchCourses = async () => {
+      setLoading(true);
+      try {
+        const response = await courseService.getAllCourses();
+        const fetchedCourses = response.data;
+        setCourses(fetchedCourses);
+
+        // Simulating enrollment for demo purposes if we have courses
+        if (fetchedCourses.length > 0) {
+          // Enroll in first 2 courses
+          const firstTwoIds = fetchedCourses.slice(0, 2).map(c => c.id);
+          setEnrolledCourseIds(firstTwoIds);
+
+          // First one in progress
+          setInProgressCourseIds([fetchedCourses[0].id]);
+
+          // Second one completed
+          if (fetchedCourses.length > 1) {
+            setCompletedCourseIds([fetchedCourses[1].id]);
+          }
+        }
+      } catch (error) {
+        console.error("Failed to fetch courses", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (isAuthenticated) {
+      fetchCourses();
+    }
+  }, [isAuthenticated]);
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
   }
 
-  const notStartedCourses = enrolledCourses.filter(
-    (id) => !inProgressCourses.includes(id) && !completedCourses.includes(id)
+  const enrolledCoursesList = courses.filter(c => enrolledCourseIds.includes(c.id));
+  const inProgressCoursesList = courses.filter(c => inProgressCourseIds.includes(c.id));
+  const completedCoursesList = courses.filter(c => completedCourseIds.includes(c.id));
+
+  const notStartedCoursesList = enrolledCoursesList.filter(
+    (c) => !inProgressCourseIds.includes(c.id) && !completedCourseIds.includes(c.id)
   );
+
+  const discoverCoursesList = courses.filter(c => !enrolledCourseIds.includes(c.id)).slice(0, 3);
+
+  if (loading) {
+    return (
+      <SidebarProvider>
+        <div className="min-h-screen flex w-full items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </SidebarProvider>
+    );
+  }
 
   return (
     <SidebarProvider>
@@ -50,24 +105,23 @@ const Dashboard = () => {
                 <TabsContent value="all" className="space-y-4">
                   <h2 className="text-xl font-semibold">All Enrolled Courses</h2>
                   <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {courses
-                      .filter((course) => enrolledCourses.includes(course.id))
-                      .map((course) => (
-                        <CourseCard key={course.id} course={course} />
-                      ))}
+                    {enrolledCoursesList.map((course) => (
+                      <CourseCard key={course.id} course={course} />
+                    ))}
                   </div>
+                  {enrolledCoursesList.length === 0 && (
+                    <p className="text-muted-foreground">You are not enrolled in any courses yet.</p>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="not-started" className="space-y-4">
                   <h2 className="text-xl font-semibold">{t('notStarted')}</h2>
                   <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {courses
-                      .filter((course) => notStartedCourses.includes(course.id))
-                      .map((course) => (
-                        <CourseCard key={course.id} course={course} />
-                      ))}
+                    {notStartedCoursesList.map((course) => (
+                      <CourseCard key={course.id} course={course} />
+                    ))}
                   </div>
-                  {notStartedCourses.length === 0 && (
+                  {notStartedCoursesList.length === 0 && (
                     <p className="py-8 text-center text-muted-foreground">
                       No courses in this category
                     </p>
@@ -77,22 +131,18 @@ const Dashboard = () => {
                 <TabsContent value="in-progress" className="space-y-4">
                   <h2 className="text-xl font-semibold">{t('onProgress')}</h2>
                   <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {courses
-                      .filter((course) => inProgressCourses.includes(course.id))
-                      .map((course) => (
-                        <CourseCard key={course.id} course={course} />
-                      ))}
+                    {inProgressCoursesList.map((course) => (
+                      <CourseCard key={course.id} course={course} />
+                    ))}
                   </div>
                 </TabsContent>
 
                 <TabsContent value="completed" className="space-y-4">
                   <h2 className="text-xl font-semibold">{t('completed')}</h2>
                   <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {courses
-                      .filter((course) => completedCourses.includes(course.id))
-                      .map((course) => (
-                        <CourseCard key={course.id} course={course} />
-                      ))}
+                    {completedCoursesList.map((course) => (
+                      <CourseCard key={course.id} course={course} />
+                    ))}
                   </div>
                 </TabsContent>
               </Tabs>
@@ -100,12 +150,9 @@ const Dashboard = () => {
               <div className="mt-12 border-t pt-12">
                 <h2 className="mb-6 text-2xl font-bold">Discover More Courses</h2>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {courses
-                    .filter((course) => !enrolledCourses.includes(course.id))
-                    .slice(0, 3)
-                    .map((course) => (
-                      <CourseCard key={course.id} course={course} />
-                    ))}
+                  {discoverCoursesList.map((course) => (
+                    <CourseCard key={course.id} course={course} />
+                  ))}
                 </div>
               </div>
             </div>

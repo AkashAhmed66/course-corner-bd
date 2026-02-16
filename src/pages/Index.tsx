@@ -13,32 +13,73 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { courses, categories } from '@/data/courses';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { courseService } from '@/services/courseService';
+import { Course, Category } from '@/types/course';
+import { Loader2 } from 'lucide-react';
 
 const Index = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
   const [searchQuery, setSearchQuery] = useState('');
 
+  // State for API data
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate("/dashboard");
+    }
+  }, [isAuthenticated, navigate]);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        // Fetch courses
+        const courseResponse = await courseService.getAllCourses();
+        setCourses(courseResponse.data);
+
+        // Fetch categories (or derive them if API fails/is inconsistent)
+        // Since we are not sure if /categories exists or works as expected, 
+        // we can also extract from courses if needed, but let's try service.
+        const categoryData = await courseService.getCategories();
+        setCategories(categoryData);
+      } catch (err: any) {
+        console.error("Failed to fetch data", err);
+        setError("Failed to load courses. Please try again later.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  // Filter courses client-side for now
   const filteredCourses = courses.filter((course) => {
     const matchesCategory =
-      selectedCategory === 'All Categories' || course.category === selectedCategory;
+      selectedCategory === 'All Categories' || course.category?.name === selectedCategory;
     const matchesSearch =
       course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      course.description.toLowerCase().includes(searchQuery.toLowerCase());
+      course.description?.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
-  useEffect(() => {
-      if (isAuthenticated) {
-        navigate("/dashboard");
-      }
-    }, [isAuthenticated, navigate]);
+  // Extract unique category names for the dropdown
+  // Use API categories if available, else derive from courses + "All Categories"
+  const categoryNames = ['All Categories', ...new Set(
+    categories.length > 0
+      ? categories.map(c => c.name)
+      : courses.map(c => c.category?.name).filter(Boolean)
+  )];
 
   return (
     <SidebarProvider>
@@ -106,25 +147,37 @@ const Index = () => {
                   <SelectValue placeholder={t('allCategories')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {categories.map((category) => (
-                    <SelectItem key={category} value={category}>
-                      {category}
+                  {categoryNames.map((category) => (
+                    <SelectItem key={category as string} value={category as string}>
+                      {category as string}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredCourses.map((course) => (
-                <CourseCard key={course.id} course={course} />
-              ))}
-            </div>
-
-            {filteredCourses.length === 0 && (
-              <div className="py-12 text-center">
-                <p className="text-muted-foreground">No courses found matching your criteria.</p>
+            {loading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
+            ) : error ? (
+              <div className="text-center py-12 text-red-500">
+                <p>{error}</p>
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {filteredCourses.map((course) => (
+                    <CourseCard key={course.id} course={course} />
+                  ))}
+                </div>
+
+                {filteredCourses.length === 0 && (
+                  <div className="py-12 text-center">
+                    <p className="text-muted-foreground">No courses found matching your criteria.</p>
+                  </div>
+                )}
+              </>
             )}
           </section>
         </main>
