@@ -1,26 +1,60 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
 import { Card, CardContent } from '@/components/ui/card';
-import { Heart } from 'lucide-react';
+import { Heart, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { courses } from '@/data/courses';
 import { CourseCard } from '@/components/CourseCard';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { courseService } from '@/services/courseService';
+import { Course } from '@/types/course';
 
 const Favorites = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
 
+  const [favoriteCourses, setFavoriteCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCourses = async () => {
+      setLoading(true);
+      try {
+        const response = await courseService.getAllCourses();
+        const allCourses = response.data;
+        // Mock favorite courses for demo: take first 3
+        if (allCourses.length > 0) {
+          setFavoriteCourses(allCourses.slice(0, 3));
+        }
+      } catch (error) {
+        console.error("Failed to fetch favorites", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (isAuthenticated) {
+      fetchCourses();
+    }
+  }, [isAuthenticated]);
+
   if (!isAuthenticated) {
     navigate('/login');
     return null;
   }
 
-  // Mock favorite courses for demo
-  const favoriteCourses = courses.slice(0, 3);
+  if (loading) {
+    return (
+      <SidebarProvider>
+        <div className="min-h-screen flex w-full items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </SidebarProvider>
+    );
+  }
 
   return (
     <SidebarProvider>

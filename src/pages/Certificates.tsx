@@ -1,26 +1,60 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Award, Download } from 'lucide-react';
+import { Award, Download, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
-import { courses } from '@/data/courses';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { courseService } from '@/services/courseService';
+import { Course } from '@/types/course';
 
 const Certificates = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
 
+  const [completedCourses, setCompletedCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCourses = async () => {
+      setLoading(true);
+      try {
+        const response = await courseService.getAllCourses();
+        const allCourses = response.data;
+        // Demo: simulate that the first 2 courses are completed
+        if (allCourses.length > 0) {
+          setCompletedCourses(allCourses.slice(0, 2));
+        }
+      } catch (error) {
+        console.error("Failed to fetch courses for certificates", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (isAuthenticated) {
+      fetchCourses();
+    }
+  }, [isAuthenticated]);
+
   if (!isAuthenticated) {
     navigate('/login');
     return null;
   }
 
-  // Mock completed courses for demo
-  const completedCourses = courses.slice(0, 2);
+  if (loading) {
+    return (
+      <SidebarProvider>
+        <div className="min-h-screen flex w-full items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </SidebarProvider>
+    );
+  }
 
   return (
     <SidebarProvider>

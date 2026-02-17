@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
-import { QuizQuestion } from '@/data/courses';
+import { QuizQuestion } from '@/types/course';
 
 interface QuizProps {
   questions: QuizQuestion[];
@@ -17,7 +17,7 @@ export const Quiz = ({ questions, onComplete, passingScore = 70 }: QuizProps) =>
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [showResults, setShowResults] = useState(false);
-  
+
   const handleAnswerSelect = (answerIndex: number) => {
     setSelectedAnswers({ ...selectedAnswers, [currentQuestion]: answerIndex });
   };
