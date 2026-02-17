@@ -17,6 +17,9 @@ import Favorites from "./pages/Favorites";
 import Progress from "./pages/Progress";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
+import { Users } from "./pages/Users";
+import { Roles } from "./pages/Roles";
+import { Permissions } from "./pages/Permissions";
 
 const queryClient = new QueryClient();
 
@@ -40,6 +43,9 @@ const App = () => (
               <Route path="/favorites" element={<Favorites />} />
               <Route path="/progress" element={<Progress />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/users" element={<Users />} />
+              <Route path="/roles" element={<Roles />} />
+              <Route path="/permissions" element={<Permissions />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </LanguageProvider>
