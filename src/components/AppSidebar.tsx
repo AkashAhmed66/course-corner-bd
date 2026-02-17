@@ -1,5 +1,5 @@
-import { Home, BookOpen, Heart, TrendingUp, User, Award, LogOut } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { Home, Heart, TrendingUp, User, Award, LogOut, Shield, Lock } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Sidebar,
   SidebarContent,
@@ -21,6 +21,9 @@ const menuItems = [
   { title: 'Certificates', url: '/certificates', icon: Award, key: 'certificates' },
   { title: 'Favorites', url: '/favorites', icon: Heart, key: 'favorites' },
   { title: 'Progress', url: '/progress', icon: TrendingUp, key: 'progress' },
+  { title: 'Users', url: '/users', icon: User, key: 'users' },
+  { title: 'Roles', url: '/roles', icon: Shield, key: 'roles' },
+  { title: 'Permissions', url: '/permissions', icon: Lock, key: 'permissions' },
   { title: 'Profile', url: '/profile', icon: User, key: 'profile' },
 ];
 
@@ -28,6 +31,7 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const { t } = useLanguage();
   const { logout } = useAuth();
+  const location = useLocation();
   const isCollapsed = state === 'collapsed';
 
   return (
@@ -37,23 +41,22 @@ export function AppSidebar() {
           <SidebarGroupLabel>Menu</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {menuItems.map((item) => (
-                <SidebarMenuItem key={item.key}>
-                  <SidebarMenuButton asChild>
-                    <NavLink
-                      to={item.url}
-                      className={({ isActive }) =>
-                        isActive
-                          ? 'bg-primary/10 text-primary font-medium'
-                          : 'hover:bg-muted/50'
-                      }
-                    >
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {menuItems.map((item) => {
+                const isActive = location.pathname === item.url;
+                return (
+                  <SidebarMenuItem key={item.key}>
+                    <SidebarMenuButton asChild isActive={isActive}>
+                      <Link 
+                        to={item.url}
+                        className={isActive ? 'bg-primary/20 text-primary font-semibold border-l-4 border-primary' : ''}
+                      >
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
