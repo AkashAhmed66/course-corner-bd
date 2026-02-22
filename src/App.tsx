@@ -23,6 +23,8 @@ import { Permissions } from "./pages/Permissions";
 import TeachOnNBM from "./pages/TeachOnNBM";
 import Explore from "./pages/Explore";
 import InstructorApplications from "./pages/InstructorApplications";
+import InstructorSections from "./pages/InstructorSections";
+import InstructorLessons from "./pages/InstructorLessons";
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -51,6 +53,8 @@ const App = () => (
               <Route path="/explore" element={<Explore />} />
               <Route path="/teach" element={<TeachOnNBM />} />
               <Route path="/instructor-applications" element={<InstructorApplications />} />
+              <Route path="/instructor/sections" element={<InstructorSections />} />
+              <Route path="/instructor/lessons" element={<InstructorLessons />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </LanguageProvider>
