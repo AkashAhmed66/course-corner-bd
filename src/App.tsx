@@ -20,7 +20,9 @@ import NotFound from "./pages/NotFound";
 import { Users } from "./pages/Users";
 import { Roles } from "./pages/Roles";
 import { Permissions } from "./pages/Permissions";
-
+import TeachOnNBM from "./pages/TeachOnNBM";
+import Explore from "./pages/Explore";
+import InstructorApplications from "./pages/InstructorApplications";
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -46,6 +48,9 @@ const App = () => (
               <Route path="/users" element={<Users />} />
               <Route path="/roles" element={<Roles />} />
               <Route path="/permissions" element={<Permissions />} />
+              <Route path="/explore" element={<Explore />} />
+              <Route path="/teach" element={<TeachOnNBM />} />
+              <Route path="/instructor-applications" element={<InstructorApplications />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </LanguageProvider>

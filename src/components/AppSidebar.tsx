@@ -1,4 +1,4 @@
-import { Home, Heart, TrendingUp, User, Award, LogOut, Shield, Lock } from 'lucide-react';
+import { Home, Heart, TrendingUp, User, Award, LogOut, Shield, Lock, GraduationCap } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Sidebar,
@@ -24,6 +24,7 @@ const menuItems = [
   { title: 'Users', url: '/users', icon: User, key: 'users' },
   { title: 'Roles', url: '/roles', icon: Shield, key: 'roles' },
   { title: 'Permissions', url: '/permissions', icon: Lock, key: 'permissions' },
+  { title: 'Instructor Applications', url: '/instructor-applications', icon: GraduationCap, key: 'instructor-applications' },
   { title: 'Profile', url: '/profile', icon: User, key: 'profile' },
 ];
 
@@ -46,7 +47,7 @@ export function AppSidebar() {
                 return (
                   <SidebarMenuItem key={item.key}>
                     <SidebarMenuButton asChild isActive={isActive}>
-                      <Link 
+                      <Link
                         to={item.url}
                         className={isActive ? 'bg-primary/20 text-primary font-semibold border-l-4 border-primary' : ''}
                       >

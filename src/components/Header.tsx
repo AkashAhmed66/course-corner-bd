@@ -47,6 +47,18 @@ export const Header = () => {
             </Link>
           )}
 
+          {/* Explore button — always visible */}
+          <Link to="/explore">
+            <Button variant="ghost">{t('explore')}</Button>
+          </Link>
+
+          {/* Teach on NBM button — always visible */}
+          <Link to="/teach">
+            <Button className="bg-[#426384] hover:bg-[#2e4b64] text-white">
+              {t('teachOnNBM')}
+            </Button>
+          </Link>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon">
