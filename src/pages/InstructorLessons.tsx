@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { Edit, Trash2, BookOpen } from 'lucide-react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
@@ -52,6 +52,8 @@ import { Card, CardContent } from '@/components/ui/card';
 export default function InstructorLessons() {
     const { isAuthenticated } = useAuth();
     const { toast } = useToast();
+    const [searchParams] = useSearchParams();
+    const urlSectionId = searchParams.get('sectionId');
 
     const [courses, setCourses] = useState<{ id: number; title: string }[]>([]);
     const [sections, setSections] = useState<Section[]>([]);
@@ -84,21 +86,15 @@ export default function InstructorLessons() {
         return <Navigate to="/login" />;
     }
 
-    // Load courses
+    // Add this new useEffect below the one that loads courses
     useEffect(() => {
-        const fetchCourses = async () => {
-            setIsCoursesLoading(true);
-            try {
-                const response = await courseService.getAllCourses(1);
-                setCourses(response.data.map((c) => ({ id: c.id, title: c.title })));
-            } catch (error: any) {
-                toast({ title: 'Error', description: 'Failed to load courses', variant: 'destructive' });
-            } finally {
-                setIsCoursesLoading(false);
-            }
-        };
-        fetchCourses();
-    }, []);
+        if (urlSectionId) {
+            const sid = parseInt(urlSectionId);
+            setSelectedSectionId(sid);
+            // We fetch lessons using the sid (Section ID)
+            fetchLessons(sid);
+        }
+    }, [urlSectionId]);
 
     const handleCourseChange = async (value: string) => {
         const id = parseInt(value);
@@ -125,11 +121,10 @@ export default function InstructorLessons() {
     const handleSectionChange = async (value: string) => {
         const id = parseInt(value);
         setSelectedSectionId(id);
-        if (!selectedCourseId) return;
-        fetchLessons(selectedCourseId, id);
+        fetchLessons(id);
     };
 
-    const fetchLessons = async (courseId: number, sectionId: number) => {
+    const fetchLessons = async (sectionId: number) => {
         setIsLessonsLoading(true);
         setLessons([]);
         try {
@@ -181,7 +176,7 @@ export default function InstructorLessons() {
     };
 
     const handleSubmit = async () => {
-        if (!selectedCourseId || !selectedSectionId) return;
+        if (!selectedSectionId) return;
         if (!formTitle.trim()) {
             toast({ title: 'Validation', description: 'Title is required', variant: 'destructive' });
             return;
@@ -209,7 +204,7 @@ export default function InstructorLessons() {
                 toast({ title: 'Success', description: 'Lesson created successfully' });
             }
             setDialogOpen(false);
-            fetchLessons(selectedCourseId, selectedSectionId);
+            fetchLessons(selectedSectionId);
         } catch (error: any) {
             toast({ title: 'Error', description: error.message || 'Failed to save lesson', variant: 'destructive' });
         } finally {
@@ -218,14 +213,14 @@ export default function InstructorLessons() {
     };
 
     const handleDeleteConfirm = async () => {
-        if (!lessonToDelete || !selectedCourseId || !selectedSectionId) return;
+        if (!lessonToDelete || !selectedSectionId) return;
         setIsSubmitting(true);
         try {
             await instructorLessonService.delete(selectedSectionId, lessonToDelete.id);
             toast({ title: 'Success', description: 'Lesson deleted successfully' });
             setDeleteDialogOpen(false);
             setLessonToDelete(null);
-            fetchLessons(selectedCourseId, selectedSectionId);
+            fetchLessons(selectedSectionId);
         } catch (error: any) {
             toast({ title: 'Error', description: error.message || 'Failed to delete lesson', variant: 'destructive' });
         } finally {
@@ -248,78 +243,86 @@ export default function InstructorLessons() {
                     <main className="flex-1 p-6">
                         <div className="max-w-7xl mx-auto space-y-6">
                             {/* Page Header */}
-                            <div className="flex items-center gap-3">
-                                <BookOpen className="h-8 w-8" />
-                                <div>
-                                    <h1 className="text-3xl font-bold">Lessons Management</h1>
-                                    <p className="text-muted-foreground">Manage course lessons as an instructor</p>
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div className="flex items-center gap-3">
+                                    <BookOpen className="h-8 w-8 text-primary" />
+                                    <div>
+                                        <h1 className="text-3xl font-bold">Lessons Management</h1>
+                                        <p className="text-muted-foreground">Manage course lessons as an instructor</p>
+                                    </div>
                                 </div>
+                                {/* Create button at top if section is selected */}
+                                {(selectedSectionId || urlSectionId) && (
+                                    <Button onClick={handleAdd}>+ Add New Lesson</Button>
+                                )}
                             </div>
 
                             {/* Selectors */}
-                            <Card>
-                                <CardContent className="pt-6">
-                                    <div className="flex items-end gap-4 flex-wrap">
-                                        <div className="flex-1 min-w-[200px]">
-                                            <Label className="mb-2 block">Select Course</Label>
-                                            <Select onValueChange={handleCourseChange} disabled={isCoursesLoading}>
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder={isCoursesLoading ? 'Loading...' : 'Choose a course'} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {courses.map((course) => (
-                                                        <SelectItem key={course.id} value={String(course.id)}>
-                                                            {course.title}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
+                            {!urlSectionId && (
+                                <Card>
+                                    <CardContent className="pt-6">
+                                        <div className="flex items-end gap-4 flex-wrap">
+                                            <div className="flex-1 min-w-[200px]">
+                                                <Label className="mb-2 block">Select Course</Label>
+                                                <Select onValueChange={handleCourseChange} disabled={isCoursesLoading}>
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder={isCoursesLoading ? 'Loading...' : 'Choose a course'} />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {courses.map((course) => (
+                                                            <SelectItem key={course.id} value={String(course.id)}>
+                                                                {course.title}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
 
-                                        <div className="flex-1 min-w-[200px]">
-                                            <Label className="mb-2 block">Select Section</Label>
-                                            <Select
-                                                onValueChange={handleSectionChange}
-                                                disabled={!selectedCourseId || isSectionsLoading}
-                                            >
-                                                <SelectTrigger>
-                                                    <SelectValue
-                                                        placeholder={
-                                                            !selectedCourseId
-                                                                ? 'Select a course first'
-                                                                : isSectionsLoading
-                                                                    ? 'Loading sections...'
-                                                                    : sections.length === 0
-                                                                        ? 'No sections available'
-                                                                        : 'Choose a section'
-                                                        }
-                                                    />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {sections.map((section) => (
-                                                        <SelectItem key={section.id} value={String(section.id)}>
-                                                            {section.title}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
+                                            <div className="flex-1 min-w-[200px]">
+                                                <Label className="mb-2 block">Select Section</Label>
+                                                <Select
+                                                    onValueChange={handleSectionChange}
+                                                    disabled={!selectedCourseId || isSectionsLoading}
+                                                >
+                                                    <SelectTrigger>
+                                                        <SelectValue
+                                                            placeholder={
+                                                                !selectedCourseId
+                                                                    ? 'Select a course first'
+                                                                    : isSectionsLoading
+                                                                        ? 'Loading sections...'
+                                                                        : sections.length === 0
+                                                                            ? 'No sections available'
+                                                                            : 'Choose a section'
+                                                            }
+                                                        />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {sections.map((section) => (
+                                                            <SelectItem key={section.id} value={String(section.id)}>
+                                                                {section.title}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
 
-                                        {selectedSectionId && (
-                                            <Button onClick={handleAdd}>+ Add Lesson</Button>
-                                        )}
-                                    </div>
-                                </CardContent>
-                            </Card>
+                                            {selectedSectionId && (
+                                                <Button onClick={handleAdd}>+ Add Lesson</Button>
+                                            )}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            )}
 
                             {/* Lessons Table */}
                             <Card>
                                 <CardContent className="pt-6">
-                                    {!selectedCourseId ? (
+                                    {(!selectedCourseId && !urlSectionId) ? (
                                         <p className="text-center text-muted-foreground py-8">
                                             Please select a course to get started.
                                         </p>
-                                    ) : !selectedSectionId ? (
+                                    ) : (!selectedSectionId && !urlSectionId) ? (
                                         <p className="text-center text-muted-foreground py-8">
                                             Please select a section to view its lessons.
                                         </p>

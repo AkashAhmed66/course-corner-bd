@@ -50,3 +50,21 @@ export const instructorLessonService = {
     return api.delete(`/lessons/${lessonId}`);
   },
 };
+// Course Management (Instructor)
+export const instructorCourseService = {
+  getMyCourses: async () => {
+    return api.get<any>(`/my-courses`);
+  },
+  create: async (data: any) => {
+    return api.post<any>(`/courses`, data);
+  },
+  submitForApproval: async (courseId: number) => {
+    return api.post<any>(`/courses/${courseId}/submit`);
+  },
+  update: async (courseId: number, data: any) => {
+    return api.put<any>(`/courses/${courseId}`, data);
+  },
+  delete: async (courseId: number) => {
+    return api.delete(`/courses/${courseId}`);
+  }
+};

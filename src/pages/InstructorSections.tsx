@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams, useNavigate } from 'react-router-dom';
 import { Edit, Trash2, LayoutList } from 'lucide-react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
@@ -50,6 +50,9 @@ import { Card, CardContent } from '@/components/ui/card';
 export default function InstructorSections() {
     const { isAuthenticated } = useAuth();
     const { toast } = useToast();
+    const [searchParams] = useSearchParams();
+    const urlCourseId = searchParams.get('courseId');
+    const navigate = useNavigate();
 
     const [courses, setCourses] = useState<{ id: number; title: string }[]>([]);
     const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
@@ -78,7 +81,14 @@ export default function InstructorSections() {
             setIsCoursesLoading(true);
             try {
                 const response = await courseService.getAllCourses(1);
-                setCourses(response.data.map((c) => ({ id: c.id, title: c.title })));
+                const coursesList = response.data.map((c) => ({ id: c.id, title: c.title }));
+                setCourses(coursesList);
+                // If we have a courseId in the URL, select it automatically
+                if (urlCourseId) {
+                    const id = parseInt(urlCourseId);
+                    setSelectedCourseId(id);
+                    fetchSections(id);
+                }
             } catch (error: any) {
                 toast({ title: 'Error', description: 'Failed to load courses', variant: 'destructive' });
             } finally {
@@ -86,7 +96,7 @@ export default function InstructorSections() {
             }
         };
         fetchCourses();
-    }, []);
+    }, [urlCourseId]);
 
     // Load sections when a course is selected
     const fetchSections = async (courseId: number) => {
@@ -183,41 +193,50 @@ export default function InstructorSections() {
                     <main className="flex-1 p-6">
                         <div className="max-w-7xl mx-auto space-y-6">
                             {/* Page Header */}
-                            <div className="flex items-center gap-3">
-                                <LayoutList className="h-8 w-8" />
-                                <div>
-                                    <h1 className="text-3xl font-bold">Sections Management</h1>
-                                    <p className="text-muted-foreground">Manage course sections as an instructor</p>
+                            {/* Page Header */}
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div className="flex items-center gap-3">
+                                    <LayoutList className="h-8 w-8" />
+                                    <div>
+                                        <h1 className="text-3xl font-bold">Sections Management</h1>
+                                        <p className="text-muted-foreground">Manage course sections as an instructor</p>
+                                    </div>
                                 </div>
+                                {/* Show Create button at the top if a course is selected */}
+                                {selectedCourseId && (
+                                    <Button onClick={handleAdd}>+ Add New Section</Button>
+                                )}
                             </div>
 
                             {/* Course Selector */}
-                            <Card>
-                                <CardContent className="pt-6">
-                                    <div className="flex items-center gap-4">
-                                        <div className="flex-1 max-w-sm">
-                                            <Label className="mb-2 block">Select Course</Label>
-                                            <Select onValueChange={handleCourseChange} disabled={isCoursesLoading}>
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder={isCoursesLoading ? 'Loading courses...' : 'Choose a course'} />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {courses.map((course) => (
-                                                        <SelectItem key={course.id} value={String(course.id)}>
-                                                            {course.title}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        {selectedCourseId && (
-                                            <div className="pt-6">
-                                                <Button onClick={handleAdd}>+ Add Section</Button>
+                            {!urlCourseId && (
+                                <Card>
+                                    <CardContent className="pt-6">
+                                        <div className="flex items-center gap-4">
+                                            <div className="flex-1 max-w-sm">
+                                                <Label className="mb-2 block">Select Course</Label>
+                                                <Select onValueChange={handleCourseChange} disabled={isCoursesLoading}>
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder={isCoursesLoading ? 'Loading courses...' : 'Choose a course'} />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {courses.map((course) => (
+                                                            <SelectItem key={course.id} value={String(course.id)}>
+                                                                {course.title}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
                                             </div>
-                                        )}
-                                    </div>
-                                </CardContent>
-                            </Card>
+                                            {selectedCourseId && (
+                                                <div className="pt-6">
+                                                    <Button onClick={handleAdd}>+ Add Section</Button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            )}
 
                             {/* Sections Table */}
                             <Card>
@@ -249,6 +268,16 @@ export default function InstructorSections() {
                                                         <TableCell>{section.order}</TableCell>
                                                         <TableCell>{section.lessons?.length ?? 0}</TableCell>
                                                         <TableCell className="text-right space-x-2">
+                                                            {/* Manage Lessons Button */}
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                className="bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100"
+                                                                onClick={() => navigate(`/instructor/lessons?sectionId=${section.id}`)}
+                                                            >
+                                                                <Edit className="h-4 w-4 mr-1" /> Manage Lessons
+                                                            </Button>
+
                                                             <Button variant="ghost" size="sm" onClick={() => handleEdit(section)}>
                                                                 <Edit className="h-4 w-4 mr-1" /> Edit
                                                             </Button>

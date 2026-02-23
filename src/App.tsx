@@ -25,6 +25,7 @@ import Explore from "./pages/Explore";
 import InstructorApplications from "./pages/InstructorApplications";
 import InstructorSections from "./pages/InstructorSections";
 import InstructorLessons from "./pages/InstructorLessons";
+import InstructorCourses from "./pages/InstructorCourses";  
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -55,6 +56,7 @@ const App = () => (
               <Route path="/instructor-applications" element={<InstructorApplications />} />
               <Route path="/instructor/sections" element={<InstructorSections />} />
               <Route path="/instructor/lessons" element={<InstructorLessons />} />
+              <Route path="/instructor/courses" element={<InstructorCourses />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </LanguageProvider>

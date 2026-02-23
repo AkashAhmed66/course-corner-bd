@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation  } from 'react-router-dom';
 import { Globe } from 'lucide-react';
 import logo from '@/assets/logo.png';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,7 @@ export const Header = () => {
   const { language, setLanguage, t } = useLanguage();
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-
+  const location = useLocation();
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
@@ -52,12 +52,14 @@ export const Header = () => {
             <Button variant="ghost">{t('explore')}</Button>
           </Link>
 
-          {/* Teach on NBM button — always visible */}
-          <Link to="/teach">
-            <Button className="bg-[#426384] hover:bg-[#2e4b64] text-white">
-              {t('teachOnNBM')}
-            </Button>
-          </Link>
+          {/* Teach on NBM button —  visible when user is authenticated and on home page*/}
+          {isAuthenticated && location.pathname !== '/' && (
+    <Link to="/teach">
+        <Button className="bg-[#426384] hover:bg-[#2e4b64] text-white">
+            {t('teachOnNBM')}
+        </Button>
+    </Link>
+)}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

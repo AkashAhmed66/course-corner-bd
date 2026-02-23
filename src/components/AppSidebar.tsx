@@ -1,4 +1,4 @@
-import { Home, Heart, TrendingUp, User, Award, LogOut, Shield, Lock, GraduationCap, LayoutList, BookOpen } from 'lucide-react';
+import { Home, Heart, TrendingUp, User, Award, LogOut, Shield, Lock, GraduationCap, LayoutList, BookOpen, Library } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Sidebar,
@@ -24,9 +24,8 @@ const menuItems = [
   { title: 'Users', url: '/users', icon: User, key: 'users' },
   { title: 'Roles', url: '/roles', icon: Shield, key: 'roles' },
   { title: 'Permissions', url: '/permissions', icon: Lock, key: 'permissions' },
+  { title: 'My Courses', url: '/instructor/courses', icon: Library, key: 'instructor-courses' },
   { title: 'Instructor Applications', url: '/instructor-applications', icon: GraduationCap, key: 'instructor-applications' },
-  { title: 'My Sections', url: '/instructor/sections', icon: LayoutList, key: 'instructor-sections' },
-  { title: 'My Lessons', url: '/instructor/lessons', icon: BookOpen, key: 'instructor-lessons' },
   { title: 'Profile', url: '/profile', icon: User, key: 'profile' },
 ];
 
