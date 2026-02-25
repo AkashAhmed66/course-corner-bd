@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Edit, Trash2, Library, LayoutList, Send } from 'lucide-react';
+import { Edit, Trash2, Library, LayoutList, Send, Eye, Loader2 } from 'lucide-react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
@@ -8,7 +8,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { instructorCourseService } from '@/services/instructorService';
 import { courseService } from '@/services/courseService'; // To fetch categories
-import { Course, Category } from '@/types/course';
+import { Course, Category, CourseDetail } from '@/types/course';
+import { CoursePreviewContent } from '@/components/CoursePreviewContent';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -65,6 +66,9 @@ export default function InstructorCourses() {
         title: '',
         category_id: '',
         description: '',
+        what_you_will_learn: '',
+        requirements: '',
+        thumbnail: '',
         price: '0',
         level: 'beginner'
     });
@@ -95,12 +99,16 @@ export default function InstructorCourses() {
             toast({ title: 'Error', description: 'Failed to delete course', variant: 'destructive' });
         }
     };
+
     const handleOpenEdit = (course: Course) => {
         setEditingCourse(course);
         setFormData({
             title: course.title,
             category_id: String(course.category_id),
             description: course.description || '',
+            what_you_will_learn: course.what_you_will_learn || '',
+            requirements: course.requirements || '',
+            thumbnail: course.thumbnail || '',
             price: String(course.price || 0),
             level: (course.level as any) || 'beginner'
         });
@@ -150,7 +158,7 @@ export default function InstructorCourses() {
             }
             setIsDialogOpen(false);
             setEditingCourse(null);
-            setFormData({ title: '', category_id: '', description: '', price: '0', level: 'beginner' });
+            setFormData({ title: '', category_id: '', description: '', what_you_will_learn: '', requirements: '', thumbnail: '', price: '0', level: 'beginner' });
             fetchCourses(); // Refresh the list
         } catch (error: any) {
             toast({ title: 'Error', description: error.message || 'Failed to save course', variant: 'destructive' });
@@ -182,7 +190,7 @@ export default function InstructorCourses() {
                                     <DialogTrigger asChild>
                                         <Button onClick={() => {
                                             setEditingCourse(null);
-                                            setFormData({ title: '', category_id: '', description: '', price: '0', level: 'beginner' });
+                                            setFormData({ title: '', category_id: '', description: '', what_you_will_learn: '', requirements: '', thumbnail: '', price: '0', level: 'beginner' });
                                             setIsDialogOpen(true);
                                         }}>
                                             + Create New Course
@@ -195,14 +203,14 @@ export default function InstructorCourses() {
                                                 {editingCourse ? 'Update your course details below.' : 'Enter the basic details of your new course.'}
                                             </DialogDescription>
                                         </DialogHeader>
-                                        <div className="grid gap-4 py-4">
+                                        <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-2">
                                             <div className="grid gap-2">
                                                 <Label htmlFor="title">Course Title *</Label>
                                                 <Input id="title" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} placeholder="e.g. Master React in 30 Days" />
                                             </div>
                                             <div className="grid gap-2">
                                                 <Label htmlFor="category">Category *</Label>
-                                                <Select onValueChange={(v) => setFormData({ ...formData, category_id: v })}>
+                                                <Select value={formData.category_id} onValueChange={(v) => setFormData({ ...formData, category_id: v })}>
                                                     <SelectTrigger>
                                                         <SelectValue placeholder="Select a category" />
                                                     </SelectTrigger>
@@ -216,6 +224,18 @@ export default function InstructorCourses() {
                                             <div className="grid gap-2">
                                                 <Label htmlFor="description">Description</Label>
                                                 <Textarea id="description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder="What is this course about?" />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="thumbnail">Thumbnail URL</Label>
+                                                <Input id="thumbnail" value={formData.thumbnail} onChange={(e) => setFormData({ ...formData, thumbnail: e.target.value })} placeholder="https://example.com/thumbnail.jpg" />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="learn">What You Will Learn</Label>
+                                                <Textarea id="learn" value={formData.what_you_will_learn} onChange={(e) => setFormData({ ...formData, what_you_will_learn: e.target.value })} placeholder="React hooks, Redux, etc." />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="requirements">Requirements</Label>
+                                                <Textarea id="requirements" value={formData.requirements} onChange={(e) => setFormData({ ...formData, requirements: e.target.value })} placeholder="Basic JavaScript knowledge" />
                                             </div>
                                             <div className="flex gap-4">
                                                 <div className="grid gap-2 flex-1">
@@ -279,17 +299,24 @@ export default function InstructorCourses() {
                                                         </TableCell>
                                                         <TableCell>{course.total_students || 0}</TableCell>
                                                         <TableCell className="text-right space-x-2">
-                                                            {/* Submit Button (Only show if status is 'draft') */}
-                                                            {course.status === 'draft' && (
-                                                                <Button
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    className="bg-green-50 text-green-600 border-green-200 hover:bg-green-100"
-                                                                    onClick={() => handleSubmitForApproval(course.id)}
-                                                                >
-                                                                    <Send className="h-4 w-4 mr-1" /> Submit
-                                                                </Button>
-                                                            )}
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                className="bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
+                                                                onClick={() => navigate(`/course/${course.id}/preview`)}
+                                                            >
+                                                                <Eye className="h-4 w-4 mr-1" /> View
+                                                            </Button>
+
+                                                            {/* Submit Button (Always show) */}
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                className="bg-green-50 text-green-600 border-green-200 hover:bg-green-100"
+                                                                onClick={() => handleSubmitForApproval(course.id)}
+                                                            >
+                                                                <Send className="h-4 w-4 mr-1" /> Submit
+                                                            </Button>
 
                                                             <Button
                                                                 variant="outline"

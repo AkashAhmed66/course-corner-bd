@@ -28,7 +28,7 @@ export interface Course {
     requirements: string;
     price: string;
     level: 'beginner' | 'intermediate' | 'advanced';
-    status: 'published' | 'draft' | 'archived';
+    status: 'published' | 'draft' | 'archived' | 'pending' | 'rejected';
     thumbnail: string;
     preview_video: string;
     duration: number; // in minutes
