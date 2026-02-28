@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Clock, Users, BookOpen, Award, PlayCircle, FileText, HelpCircle } from 'lucide-react';
+import { Clock, Users, BookOpen, Award, PlayCircle, FileText, HelpCircle, Star } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { CoursePreviewContent } from '@/components/CoursePreviewContent';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -25,6 +26,11 @@ const CourseDetail = () => {
   const [course, setCourse] = useState<CourseDetailType | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [reviewRating, setReviewRating] = useState<number>(0);
+  const [hoverRating, setHoverRating] = useState<number>(0);
+  const [reviewComment, setReviewComment] = useState<string>('');
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
 
   useEffect(() => {
     const fetchCourse = async () => {
@@ -34,6 +40,9 @@ const CourseDetail = () => {
       try {
         const data = await courseService.getCourseById(courseId);
         setCourse(data);
+        const reviewsData = await courseService.getCourseReviews(courseId);
+        setReviews(reviewsData);
+
       } catch (err: any) {
         console.error("Failed to fetch course details", err);
         setError("Failed to load course details.");
@@ -56,6 +65,27 @@ const CourseDetail = () => {
     });
     // For now assuming learning page expects ID
     if (course) navigate(`/learn/${course.id}`);
+  };
+
+  const handleSubmitReview = async () => {
+    if (!isAuthenticated) { navigate('/login'); return; }
+    if (reviewRating === 0) {
+      toast({ title: 'Rating required', description: 'Please select a star rating.', variant: 'destructive' });
+      return;
+    }
+    setIsSubmittingReview(true);
+    try {
+      await courseService.createReview(courseId!, { rating: reviewRating, comment: reviewComment });
+      toast({ title: 'Review submitted!', description: 'Thank you for your feedback.' });
+      setReviewRating(0);
+      setReviewComment('');
+      const reviewsData = await courseService.getCourseReviews(courseId!);
+      setReviews(reviewsData);
+    } catch (err: any) {
+      toast({ title: 'Error', description: err.message || 'Failed to submit review.', variant: 'destructive' });
+    } finally {
+      setIsSubmittingReview(false);
+    }
   };
 
   const formatDuration = (minutes: number) => {
@@ -165,9 +195,107 @@ const CourseDetail = () => {
               </div>
             </div>
           </div>
+
+          {/* Reviews Section */}
+          <div className="container pb-12">
+            <h2 className="text-2xl font-bold mb-6">Student Reviews</h2>
+            {/* Submit Review Form */}
+            <Card className="mb-6">
+              <CardHeader>
+                <CardTitle className="text-lg">Write a Review</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <p className="text-sm font-medium mb-2">Your Rating</p>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRating(star)}
+                        onMouseEnter={() => setHoverRating(star)}
+                        onMouseLeave={() => setHoverRating(0)}
+                        className="focus:outline-none"
+                      >
+                        <Star
+                          className={`h-7 w-7 transition-colors ${star <= (hoverRating || reviewRating)
+                              ? 'text-yellow-400 fill-yellow-400'
+                              : 'text-gray-300'
+                            }`}
+                        />
+                      </button>
+                    ))}
+                    {reviewRating > 0 && (
+                      <span className="ml-2 text-sm text-muted-foreground font-medium">{reviewRating}/5</span>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm font-medium mb-2">Your Comment</p>
+                  <Textarea
+                    placeholder="Share your thoughts about this course..."
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+                <Button
+                  onClick={handleSubmitReview}
+                  disabled={isSubmittingReview || reviewRating === 0}
+                >
+                  {isSubmittingReview ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Submitting...</> : 'Submit Review'}
+                </Button>
+              </CardContent>
+            </Card>
+
+            {reviews.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center border rounded-lg bg-muted/20">
+                <Star className="h-10 w-10 text-muted-foreground mb-3" />
+                <p className="text-lg font-medium text-muted-foreground">No Reviews Yet</p>
+                <p className="text-sm text-muted-foreground mt-1">Be the first to share your experience with this course.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {reviews.map((review: any, index: number) => (
+                  <Card key={index}>
+                    <CardContent className="pt-4">
+                      <div className="flex items-start gap-4">
+                        <div className="flex-shrink-0 w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center font-semibold text-primary">
+                          {review.user?.name?.charAt(0) || 'U'}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="font-semibold">{review.user?.name || 'Anonymous'}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {review.created_at
+                                  ? new Date(review.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+                                  : ''}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              {[1, 2, 3, 4, 5].map((star) => (
+                                <Star
+                                  key={star}
+                                  className={`h-4 w-4 ${star <= review.rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'}`}
+                                />
+                              ))}
+                              <span className="ml-1 text-sm font-semibold text-yellow-500">{review.rating}/5</span>
+                            </div>
+                          </div>
+                          <p className="text-sm text-muted-foreground mt-1">{review.comment}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
         </main>
 
         <Footer />
+
       </div>
     </SidebarProvider>
   );

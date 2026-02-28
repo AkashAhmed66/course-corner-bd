@@ -303,7 +303,7 @@ export default function InstructorCourses() {
                                                                 variant="outline"
                                                                 size="sm"
                                                                 className="bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
-                                                                onClick={() => navigate(`/course/${course.id}/preview`)}
+                                                                onClick={() => navigate(`/learn/${course.id}`)}
                                                             >
                                                                 <Eye className="h-4 w-4 mr-1" /> View
                                                             </Button>
