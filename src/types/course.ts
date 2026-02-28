@@ -113,3 +113,15 @@ export interface CourseListResponse {
     to: number;
     total: number;
 }
+// Add this at the end of the file
+export interface Enrollment {
+    id: number;
+    user_id: number;
+    course_id: number;
+    enrolled_at: string;
+    completed_at: string | null;
+    progress: number;
+    created_at: string;
+    updated_at: string;
+    course?: Course; // Nested course data returned by /my-enrollments
+}

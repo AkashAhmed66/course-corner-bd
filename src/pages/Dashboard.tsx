@@ -9,6 +9,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { courseService } from '@/services/courseService';
 import { Course } from '@/types/course';
+import { enrollmentService } from '@/services/enrollmentService';
+
 import { Loader2 } from 'lucide-react';
 
 const Dashboard = () => {
@@ -24,36 +26,45 @@ const Dashboard = () => {
   const [completedCourseIds, setCompletedCourseIds] = useState<number[]>([]);
 
   useEffect(() => {
-    const fetchCourses = async () => {
+    const fetchDashboardData = async () => {
       setLoading(true);
       try {
-        const response = await courseService.getAllCourses();
-        const fetchedCourses = response.data;
-        setCourses(fetchedCourses);
+        // 1. Fetch all courses for the discovery section
+        const coursesResponse = await courseService.getAllCourses();
+        const allFetchedCourses = coursesResponse.data || [];
 
-        // Simulating enrollment for demo purposes if we have courses
-        if (fetchedCourses.length > 0) {
-          // Enroll in first 2 courses
-          const firstTwoIds = fetchedCourses.slice(0, 2).map(c => c.id);
-          setEnrolledCourseIds(firstTwoIds);
+        // 2. Fetch real enrollments from your API
+        const enrollments = await enrollmentService.getMyEnrollments();
 
-          // First one in progress
-          setInProgressCourseIds([fetchedCourses[0].id]);
+        // Extract the course objects from the enrollment records
+        const enrolledCourses = enrollments
+          .map(e => e.course)
+          .filter(Boolean) as Course[];
 
-          // Second one completed
-          if (fetchedCourses.length > 1) {
-            setCompletedCourseIds([fetchedCourses[1].id]);
-          }
-        }
+        // Store both list correctly
+        // We'll use courses state to hold ALL courses so Discovery works
+        // But we filter enrolled list for the tabs
+        setCourses(allFetchedCourses);
+
+        // Map IDs for the existing filter logic in your dashboard
+        setEnrolledCourseIds(enrollments.map(e => e.course_id));
+
+        // Filter progress correctly
+        const inProgress = enrollments.filter(e => e.progress > 0 && e.progress < 100).map(e => e.course_id);
+        const completed = enrollments.filter(e => e.progress === 100).map(e => e.course_id);
+
+        setInProgressCourseIds(inProgress);
+        setCompletedCourseIds(completed);
+
       } catch (error) {
-        console.error("Failed to fetch courses", error);
+        console.error("Failed to fetch dashboard data", error);
       } finally {
         setLoading(false);
       }
     };
 
     if (isAuthenticated) {
-      fetchCourses();
+      fetchDashboardData();
     }
   }, [isAuthenticated]);
 

@@ -13,6 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { courseService } from '@/services/courseService';
 import { CourseDetail as CourseDetailType } from '@/types/course';
+import { enrollmentService } from '@/services/enrollmentService';
 import { Loader2 } from 'lucide-react';
 
 const CourseDetail = () => {
@@ -25,15 +26,29 @@ const CourseDetail = () => {
   const [course, setCourse] = useState<CourseDetailType | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isEnrolled, setIsEnrolled] = useState(false);
+  const [checkingEnrollment, setCheckingEnrollment] = useState(false);
+
 
   useEffect(() => {
-    const fetchCourse = async () => {
+    const fetchCourseAndEnrollment = async () => {
       if (!courseId) return;
 
       setLoading(true);
       try {
         const data = await courseService.getCourseById(courseId);
         setCourse(data);
+
+        // If logged in, check if already enrolled
+        if (isAuthenticated) {
+          try {
+            const enrollments = await enrollmentService.getMyEnrollments();
+            const alreadyEnrolled = enrollments.some(e => e.course_id === Number(courseId));
+            setIsEnrolled(alreadyEnrolled);
+          } catch (e) {
+            console.error("Error checking enrollment", e);
+          }
+        }
       } catch (err: any) {
         console.error("Failed to fetch course details", err);
         setError("Failed to load course details.");
@@ -42,21 +57,41 @@ const CourseDetail = () => {
       }
     };
 
-    fetchCourse();
-  }, [courseId]);
+    fetchCourseAndEnrollment();
+  }, [courseId, isAuthenticated]);
 
-  const handleEnroll = () => {
+
+  const handleEnroll = async () => {
     if (!isAuthenticated) {
       navigate('/login');
       return;
     }
-    toast({
-      title: 'Enrolled Successfully!',
-      description: `You are now enrolled in ${course?.title}`,
-    });
-    // For now assuming learning page expects ID
-    if (course) navigate(`/learn/${course.id}`);
+
+    if (isEnrolled) {
+      navigate(`/learn/${course?.id}`);
+      return;
+    }
+
+    try {
+      setCheckingEnrollment(true);
+      await enrollmentService.enroll(Number(courseId));
+      toast({
+        title: 'Enrolled Successfully!',
+        description: `You are now enrolled in ${course?.title}`,
+      });
+      setIsEnrolled(true);
+      navigate(`/learn/${course?.id}`);
+    } catch (err: any) {
+      toast({
+        title: 'Enrollment Failed',
+        description: err.message || 'Could not complete enrollment.',
+        variant: 'destructive'
+      });
+    } finally {
+      setCheckingEnrollment(false);
+    }
   };
+
 
   const formatDuration = (minutes: number) => {
     const hours = Math.floor(minutes / 60);
@@ -142,9 +177,11 @@ const CourseDetail = () => {
 
                     <Separator />
 
-                    <Button onClick={handleEnroll} className="w-full" size="lg">
-                      {t('enroll')}
+                    <Button onClick={handleEnroll} className="w-full" size="lg" disabled={checkingEnrollment}>
+                      {checkingEnrollment ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                      {isEnrolled ? "Resume Course" : t('enroll')}
                     </Button>
+
 
                     <ul className="space-y-2 text-sm text-muted-foreground">
                       <li className="flex items-start gap-2">

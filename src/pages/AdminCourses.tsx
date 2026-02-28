@@ -70,7 +70,7 @@ const AdminCourses = () => {
                         <div className="mb-6 flex items-center gap-3">
                             <Layout className="h-8 w-8 text-primary" />
                             <div>
-                                <h1 className="text-2xl font-bold text-[#426384]">Course Management</h1>
+                                <h1 className="text-2xl font-bold text-[#426384]">Pending Courses</h1>
                                 <p className="text-muted-foreground text-sm">Review, approve, and manage all courses.</p>
                             </div>
                         </div>

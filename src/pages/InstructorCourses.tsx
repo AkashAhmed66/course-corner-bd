@@ -293,7 +293,11 @@ export default function InstructorCourses() {
                                                         <TableCell className="font-medium">{course.title}</TableCell>
                                                         <TableCell>{course.category?.name}</TableCell>
                                                         <TableCell>
-                                                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${course.status === 'published' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>
+                                                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${course.status === 'published' ? 'bg-green-100 text-green-700' :
+                                                                    course.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                                                                        course.status === 'rejected' ? 'bg-red-100 text-red-700' :
+                                                                            'bg-gray-100 text-gray-700'
+                                                                }`}>
                                                                 {course.status}
                                                             </span>
                                                         </TableCell>
@@ -313,9 +317,10 @@ export default function InstructorCourses() {
                                                                 variant="outline"
                                                                 size="sm"
                                                                 className="bg-green-50 text-green-600 border-green-200 hover:bg-green-100"
+                                                                disabled={course.status === 'pending' || course.status === 'published'}
                                                                 onClick={() => handleSubmitForApproval(course.id)}
                                                             >
-                                                                <Send className="h-4 w-4 mr-1" /> Submit
+                                                                <Send className="h-4 w-4 mr-1" /> {course.status === 'pending' ? 'Submitted' : 'Submit'}
                                                             </Button>
 
                                                             <Button

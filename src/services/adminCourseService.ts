@@ -4,7 +4,7 @@ import { Course } from '@/types/course';
 export const adminCourseService = {
     // GET /courses/pending
     getPendingCourses: async () => {
-        return api.get<Course[]>('/courses?status=pending');
+        return api.get<Course[]>('/courses/pending/all');
     },
 
     // POST /courses/{id}/approve
