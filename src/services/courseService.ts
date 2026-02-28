@@ -42,6 +42,26 @@ class CourseService {
             return [];
         }
     }
+
+    /**
+     * Fetch reviews for a course
+     */
+    async getCourseReviews(courseId: string | number): Promise<any[]> {
+        try {
+            const response = await apiService.getPaginated<any>(`/courses/${courseId}/reviews`);
+            return response.data || response;
+        } catch (error) {
+            console.warn("Failed to fetch reviews", error);
+            return [];
+        }
+    }
+
+    /**
+     * Submit a review for a course (enrolled users only)
+     */
+    async createReview(courseId: string | number, payload: { rating: number; comment: string }): Promise<any> {
+        return await apiService.post<any>(`/reviews`, { course_id: courseId, ...payload });
+    }
 }
 
 export const courseService = new CourseService();
