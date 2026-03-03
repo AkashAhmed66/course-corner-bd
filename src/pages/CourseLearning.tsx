@@ -12,6 +12,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { courseService } from '@/services/courseService';
+import { progressService } from '@/services/progressService';
 import { CourseDetail, Lesson } from '@/types/course';
 import { Loader2 } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -27,6 +28,7 @@ const CourseLearning = () => {
   const [loading, setLoading] = useState(true);
   const [currentLessonId, setCurrentLessonId] = useState<number | null>(null);
   const [completedLessonIds, setCompletedLessonIds] = useState<number[]>([]);
+  const [progressPercentage, setProgressPercentage] = useState<number>(0);
 
   // Flatten lessons for easy navigation
   const allLessons = useMemo(() => {
@@ -41,9 +43,8 @@ const CourseLearning = () => {
   const currentLesson = allLessons[currentLessonIndex];
 
   const progress = useMemo(() => {
-    if (allLessons.length === 0) return 0;
-    return (completedLessonIds.length / allLessons.length) * 100;
-  }, [allLessons, completedLessonIds]);
+    return progressPercentage;
+  }, [progressPercentage]);
 
   useEffect(() => {
     const fetchCourse = async () => {
@@ -55,8 +56,16 @@ const CourseLearning = () => {
 
         // Set initial lesson if not set
         if (data.sections?.length > 0 && data.sections[0].lessons?.length > 0) {
-          // In a real app, we would load the last visited lesson from backend
           setCurrentLessonId(data.sections[0].lessons[0].id);
+        }
+
+        // Fetch actual progress from backend
+        try {
+          const progressData = await progressService.getCourseProgress(courseId);
+          setCompletedLessonIds(progressData.completed_lesson_ids || []);
+          setProgressPercentage(progressData.progress_percentage || 0);
+        } catch (progError) {
+          console.error("Failed to fetch progress tracking", progError);
         }
       } catch (error) {
         console.error("Failed to fetch course", error);
@@ -94,12 +103,23 @@ const CourseLearning = () => {
   }
 
   // Navigation handlers
-  const handleNextLesson = () => {
+  const handleNextLesson = async () => {
     if (currentLessonIndex < allLessons.length - 1) {
       const nextLesson = allLessons[currentLessonIndex + 1];
-      // Mark current as complete
+
+      // Mark current as complete via API
       if (currentLesson && !completedLessonIds.includes(currentLesson.id)) {
-        setCompletedLessonIds([...completedLessonIds, currentLesson.id]);
+        try {
+          const response = await progressService.completeLesson(currentLesson.id);
+          // Update both possible keys coming from API
+          const newProgress = response.course_progress ?? response.progress_percentage;
+          if (newProgress !== undefined) {
+            setProgressPercentage(newProgress);
+          }
+          setCompletedLessonIds(prev => [...prev, currentLesson.id]);
+        } catch (error) {
+          console.error("Failed to mark lesson as complete", error);
+        }
       }
       setCurrentLessonId(nextLesson.id);
     }
@@ -116,9 +136,18 @@ const CourseLearning = () => {
     setCurrentLessonId(lessonId);
   };
 
-  const handleCompleteCourse = () => {
+  const handleCompleteCourse = async () => {
     if (currentLesson && !completedLessonIds.includes(currentLesson.id)) {
-      setCompletedLessonIds([...completedLessonIds, currentLesson.id]);
+      try {
+        const response = await progressService.completeLesson(currentLesson.id);
+        const newProgress = response.course_progress ?? response.progress_percentage;
+        if (newProgress !== undefined) {
+          setProgressPercentage(newProgress);
+        }
+        setCompletedLessonIds(prev => [...prev, currentLesson.id]);
+      } catch (error) {
+        console.error("Failed to mark final lesson as complete", error);
+      }
     }
     navigate(`/certificate/${courseId}`);
   };

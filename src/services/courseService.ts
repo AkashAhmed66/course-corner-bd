@@ -62,6 +62,27 @@ class CourseService {
     async createReview(courseId: string | number, payload: { rating: number; comment: string }): Promise<any> {
         return await apiService.post<any>(`/reviews`, { course_id: courseId, ...payload });
     }
+        /**
+     * Update an existing review (owner only)
+     */
+    async updateReview(reviewId: string | number, payload: { rating: number; comment: string }): Promise<any> {
+        return await apiService.put<any>(`/reviews/${reviewId}`, payload);
+    }
+
+    /**
+     * Delete an existing review (owner only)
+     */
+    async deleteReview(reviewId: string | number): Promise<any> {
+        return await apiService.delete<any>(`/reviews/${reviewId}`);
+    }
+
+    /**
+     * Admin delete any review
+     */
+    async adminDeleteReview(reviewId: string | number): Promise<any> {
+        return await apiService.delete<any>(`/admin/reviews/${reviewId}`);
+    }
+
 }
 
 export const courseService = new CourseService();
