@@ -3,9 +3,10 @@ import { createContext, useContext, useState, ReactNode, useEffect } from 'react
 import { useNavigate } from 'react-router-dom';
 
 interface User {
-  id: string;
+  id: string | number;
   name: string;
   email: string;
+  roles?: { id: number; name: string }[];
 }
 
 interface AuthContextType {
@@ -14,6 +15,7 @@ interface AuthContextType {
   register: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   isAuthenticated: boolean;
+  hasRole: (roleName: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -61,7 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         setUser(loggedInUser);
         localStorage.setItem('user', JSON.stringify(loggedInUser));
-        
+
         setIsAuthenticated(true);
         return { success: true };
       } catch (error: any) {
@@ -102,8 +104,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     navigate('/');
   };
 
+  const hasRole = (roleName: string): boolean => {
+    if (!user || !user.roles) return false;
+    return user.roles.some((role: any) => role.name.toLowerCase() === roleName.toLowerCase());
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, isAuthenticated }}>
+    <AuthContext.Provider value={{ user, login, register, logout, isAuthenticated, hasRole }}>
       {children}
     </AuthContext.Provider>
   );

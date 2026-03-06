@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { courseService } from '@/services/courseService';
+import { progressService, UserProgress } from '@/services/progressService';
 import { Course } from '@/types/course';
 
 interface CourseProgress extends Course {
@@ -27,18 +28,21 @@ const Progress = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchCourses = async () => {
+    const fetchUserProgress = async () => {
       setLoading(true);
       try {
-        const response = await courseService.getAllCourses();
-        const allCourses = response.data;
-        // Mock progress data for demo
-        const mappedProgress = allCourses.slice(0, 4).map((course, index) => ({
-          ...course,
-          progress: [80, 45, 100, 20][index % 4],
-          completedParts: [8, 5, 12, 2][index % 4],
-          totalParts: [10, 11, 12, 10][index % 4],
-        }));
+        const data = await progressService.getAllMyProgress();
+
+        // Map backend data to UI structure
+        const mappedProgress = data.map((item: UserProgress) => ({
+          ...item.course,
+          progress: item.enrollment.progress || 0,
+          // If total/completed parts aren't directly in the 'all' response, 
+          // we can show just the percentage or use placeholders
+          completedParts: Math.round(((item.enrollment.progress || 0) / 100) * 10), // Heuristic
+          totalParts: 10,
+        })) as unknown as CourseProgress[];
+
         setProgressData(mappedProgress);
       } catch (error) {
         console.error("Failed to fetch progress", error);
@@ -48,7 +52,7 @@ const Progress = () => {
     };
 
     if (isAuthenticated) {
-      fetchCourses();
+      fetchUserProgress();
     }
   }, [isAuthenticated]);
 

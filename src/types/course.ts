@@ -28,7 +28,7 @@ export interface Course {
     requirements: string;
     price: string;
     level: 'beginner' | 'intermediate' | 'advanced';
-    status: 'published' | 'draft' | 'archived';
+    status: 'published' | 'draft' | 'archived' | 'pending' | 'rejected';
     thumbnail: string;
     preview_video: string;
     duration: number; // in minutes
@@ -112,4 +112,16 @@ export interface CourseListResponse {
     prev_page_url: string | null;
     to: number;
     total: number;
+}
+// Add this at the end of the file
+export interface Enrollment {
+    id: number;
+    user_id: number;
+    course_id: number;
+    enrolled_at: string;
+    completed_at: string | null;
+    progress: number;
+    created_at: string;
+    updated_at: string;
+    course?: Course; // Nested course data returned by /my-enrollments
 }
