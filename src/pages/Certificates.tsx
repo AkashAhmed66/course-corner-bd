@@ -1,31 +1,26 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Award, Download } from 'lucide-react';
+import { Award, Download, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { courseService } from '@/services/courseService';
-import { Course } from '@/types/course';
 import { Skeleton } from '@/components/ui/skeleton';
+import { certificateService } from '@/services/certificateService';
+import { Certificate } from '@/types/certificate';
 
 const Certificates = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
 
-  const { data: completedCourses = [], isPending: loading } = useQuery({
+  const { data: certificates = [], isPending: loading } = useQuery<Certificate[]>({
     queryKey: ['certificates', 'me'],
     enabled: isAuthenticated,
-    queryFn: async () => {
-      const response = await courseService.getAllCourses();
-      const allCourses = response.data || [];
-      return allCourses.slice(0, 2) as Course[];
-    },
+    queryFn: () => certificateService.getMyCertificates(),
   });
 
   if (!isAuthenticated) {
@@ -83,7 +78,7 @@ const Certificates = () => {
                 <p className="text-muted-foreground mt-2">View and download your earned certificates</p>
               </div>
 
-              {completedCourses.length === 0 ? (
+              {certificates.length === 0 ? (
                 <Card>
                   <CardContent className="flex flex-col items-center justify-center py-12">
                     <Award className="h-16 w-16 text-muted-foreground mb-4" />
@@ -92,26 +87,40 @@ const Certificates = () => {
                 </Card>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2">
-                  {completedCourses.map((course) => (
-                    <Card key={course.id}>
+                  {certificates.map((certificate) => (
+                    <Card key={certificate.id}>
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           <Award className="h-5 w-5 text-primary" />
-                          {course.title}
+                          {certificate.course.title}
                         </CardTitle>
-                        <CardDescription>Completed on {new Date().toLocaleDateString()}</CardDescription>
+                        <CardDescription>
+                          Issued on{' '}
+                          {certificate.issued_at
+                            ? new Date(certificate.issued_at).toLocaleDateString('en-US', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric',
+                              })
+                            : 'recently'}
+                        </CardDescription>
                       </CardHeader>
                       <CardContent>
                         <div className="flex gap-2">
                           <Button
-                            onClick={() => navigate(`/certificate/${course.id}`)}
+                            onClick={() => navigate(`/certificate/${certificate.course_id}`)}
                             className="flex-1"
                           >
+                            <Eye className="mr-2 h-4 w-4" />
                             View Certificate
                           </Button>
-                          <Button variant="outline" size="icon">
-                            <Download className="h-4 w-4" />
-                          </Button>
+                          {certificate.download_url && (
+                            <Button asChild variant="outline" size="icon">
+                              <a href={certificate.download_url} target="_blank" rel="noreferrer" aria-label="Download certificate">
+                                <Download className="h-4 w-4" />
+                              </a>
+                            </Button>
+                          )}
                         </div>
                       </CardContent>
                     </Card>

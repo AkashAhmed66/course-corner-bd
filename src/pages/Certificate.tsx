@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams, Navigate, Link } from 'react-router-dom';
-import { Award, Download } from 'lucide-react';
+import { Award, Download, ExternalLink } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
@@ -9,19 +9,19 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { courseService } from '@/services/courseService';
-import { CourseDetail } from '@/types/course';
 import { Skeleton } from '@/components/ui/skeleton';
+import { certificateService } from '@/services/certificateService';
+import { Certificate } from '@/types/certificate';
 
-const Certificate = () => {
+const CertificatePage = () => {
   const { courseId } = useParams();
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
 
-  const { data: course, isPending: loading } = useQuery<CourseDetail>({
-    queryKey: ['courses', 'detail', courseId],
+  const { data: certificate, isPending: loading } = useQuery<Certificate | null>({
+    queryKey: ['certificate', courseId],
     enabled: isAuthenticated && !!courseId,
-    queryFn: () => courseService.getCourseById(courseId as string),
+    queryFn: () => certificateService.getCertificateByCourseId(courseId as string),
   });
 
   if (!isAuthenticated) {
@@ -58,7 +58,7 @@ const Certificate = () => {
     );
   }
 
-  if (!course) {
+  if (!certificate) {
     return (
       <SidebarProvider>
         <div className="min-h-screen flex w-full">
@@ -66,7 +66,9 @@ const Certificate = () => {
           <div className="flex-1 flex flex-col">
             <Header />
             <div className="flex-1 flex items-center justify-center flex-col gap-4">
-              <p className="text-xl">Certificate not found</p>
+              <Award className="h-16 w-16 text-muted-foreground" />
+              <p className="text-xl font-semibold">Certificate not found yet</p>
+              <p className="text-muted-foreground">Complete the course to generate your certificate.</p>
               <Link to="/dashboard">
                 <Button>Return to Dashboard</Button>
               </Link>
@@ -78,16 +80,17 @@ const Certificate = () => {
     );
   }
 
-  const currentDate = new Date().toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-
-  const handleDownload = () => {
-    // In a real app, this would generate and download a PDF
-    alert('Certificate download would start here!');
-  };
+  const currentDate = certificate.issued_at
+    ? new Date(certificate.issued_at).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    : new Date().toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
 
   return (
     <SidebarProvider>
@@ -107,62 +110,40 @@ const Certificate = () => {
 
                 <h1 className="mb-4 text-4xl font-bold">{t('congratulations')}</h1>
                 <p className="mb-12 text-xl text-muted-foreground">
-                  {t('completedCourse')}: <strong>{course.title}</strong>
+                  {t('completedCourse')}: <strong>{certificate.course.title}</strong>
                 </p>
 
-                {/* Certificate Card */}
                 <Card className="overflow-hidden border-2 border-primary/20 shadow-xl">
                   <CardContent className="p-0">
-                    <div className="relative bg-gradient-to-br from-background to-muted p-12">
-                    {/* Decorative Border */}
-                    <div className="absolute inset-4 border-2 border-dashed border-primary/20" />
-
-                    {/* Certificate Content */}
-                    <div className="relative space-y-6">
-                      <div className="mb-8 flex justify-center">
-                        <Award className="h-16 w-16 text-primary" />
+                    <div className="relative overflow-hidden rounded-2xl bg-black">
+                      <iframe
+                        src={certificate.pdf_url || undefined}
+                        title={`${certificate.course.title} certificate`}
+                        className="h-[82vh] min-h-[760px] w-full"
+                      />
+                      <div className="absolute right-4 top-4 flex gap-2">
+                        {certificate.download_url && (
+                          <Button asChild variant="secondary" className="shadow-lg">
+                            <a href={certificate.download_url} target="_blank" rel="noreferrer">
+                              <Download className="mr-2 h-4 w-4" />
+                              Download PDF
+                            </a>
+                          </Button>
+                        )}
+                        {certificate.pdf_url && (
+                          <Button asChild variant="outline" className="shadow-lg bg-background/90 backdrop-blur">
+                            <a href={certificate.pdf_url} target="_blank" rel="noreferrer">
+                              <ExternalLink className="mr-2 h-4 w-4" />
+                              Open
+                            </a>
+                          </Button>
+                        )}
                       </div>
-
-                      <h2 className="text-3xl font-bold">{t('certificateTitle')}</h2>
-
-                      <div className="space-y-2">
-                        <p className="text-muted-foreground">This is to certify that</p>
-                        <p className="text-3xl font-bold">{user?.name}</p>
-                      </div>
-
-                      <div className="space-y-2">
-                        <p className="text-muted-foreground">has successfully completed</p>
-                        <p className="text-2xl font-semibold">{course.title}</p>
-                      </div>
-
-                      <div className="flex items-center justify-center gap-12 pt-8">
-                        <div className="text-center">
-                          <div className="mb-2 h-px w-32 bg-border" />
-                          <p className="text-sm text-muted-foreground">Instructor</p>
-                          <p className="font-medium">{course.instructor?.name}</p>
-                        </div>
-                        <div className="text-center">
-                          <div className="mb-2 h-px w-32 bg-border" />
-                          <p className="text-sm text-muted-foreground">Date</p>
-                          <p className="font-medium">{currentDate}</p>
-                        </div>
-                      </div>
-
-                      <div className="pt-6">
-                        <p className="font-mono text-sm text-muted-foreground">
-                          Certificate ID: {course.id}-{user?.id}
-                        </p>
-                      </div>
-                    </div>
                     </div>
                   </CardContent>
                 </Card>
 
                 <div className="mt-8 flex flex-wrap justify-center gap-4">
-                  <Button size="lg" onClick={handleDownload}>
-                    <Download className="mr-2 h-4 w-4" />
-                    {t('downloadCertificate')}
-                  </Button>
                   <Link to="/dashboard">
                     <Button size="lg" variant="outline">
                       Back to Dashboard
@@ -180,4 +161,4 @@ const Certificate = () => {
   );
 };
 
-export default Certificate;
+export default CertificatePage;
