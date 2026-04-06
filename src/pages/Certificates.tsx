@@ -4,12 +4,13 @@ import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Award, Download, Loader2 } from 'lucide-react';
+import { Award, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { courseService } from '@/services/courseService';
 import { Course } from '@/types/course';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const Certificates = () => {
   const navigate = useNavigate();
@@ -49,8 +50,35 @@ const Certificates = () => {
   if (loading) {
     return (
       <SidebarProvider>
-        <div className="min-h-screen flex w-full items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="min-h-screen flex w-full">
+          <AppSidebar />
+          <div className="flex-1 flex flex-col">
+            <Header />
+            <main className="flex-1 p-6">
+              <div className="max-w-6xl mx-auto space-y-6">
+                <div className="space-y-3">
+                  <Skeleton className="h-8 w-52" />
+                  <Skeleton className="h-4 w-80" />
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <Card key={index}>
+                      <CardHeader>
+                        <Skeleton className="h-6 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex gap-2">
+                          <Skeleton className="h-10 flex-1" />
+                          <Skeleton className="h-10 w-10" />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            </main>
+          </div>
         </div>
       </SidebarProvider>
     );

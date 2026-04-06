@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { Edit, Trash2, BookOpen } from 'lucide-react';
 import { SidebarProvider } from '@/components/ui/sidebar';
@@ -6,8 +6,7 @@ import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { instructorLessonService, instructorSectionService } from '@/services/instructorService';
-import { courseService } from '@/services/courseService';
+import { instructorCourseService, instructorLessonService, instructorSectionService } from '@/services/instructorService';
 import { Lesson, Section } from '@/types/course';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,13 +48,58 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 
+type CourseItem = {
+    id: number;
+    title: string;
+};
+
+type QuizQuestionForm = {
+    question: string;
+    options: string[];
+    correctAnswer: number;
+};
+
+const createQuizQuestion = (): QuizQuestionForm => ({
+    question: '',
+    options: ['', '', '', ''],
+    correctAnswer: 0,
+});
+
+const normalizeLessonType = (lesson: Lesson): 'article' | 'resource' | 'quiz' => {
+    if (lesson.type === 'video') return 'resource';
+    return lesson.type as 'article' | 'resource' | 'quiz';
+};
+
+const normalizeResourceType = (lesson: Lesson): 'pdf' | 'pptx' | 'video_link' | 'video_file' => {
+    if (lesson.resource_type && ['pdf', 'pptx', 'video_link', 'video_file'].includes(lesson.resource_type)) {
+        return lesson.resource_type as 'pdf' | 'pptx' | 'video_link' | 'video_file';
+    }
+
+    if (lesson.video_file_path) return 'video_file';
+    if (lesson.video_url) return 'video_link';
+    if (lesson.pptx_file_path) return 'pptx';
+    return 'pdf';
+};
+
+const normalizeQuizQuestions = (questions?: Lesson['quiz_questions']): QuizQuestionForm[] => {
+    if (!questions || questions.length === 0) {
+        return [createQuizQuestion()];
+    }
+
+    return questions.map((question) => ({
+        question: question.question || '',
+        options: Array.isArray(question.options) ? [...question.options, '', '', '', ''].slice(0, 4) : ['', '', '', ''],
+        correctAnswer: typeof question.correctAnswer === 'number' ? question.correctAnswer : 0,
+    }));
+};
+
 export default function InstructorLessons() {
     const { isAuthenticated } = useAuth();
     const { toast } = useToast();
     const [searchParams] = useSearchParams();
     const urlSectionId = searchParams.get('sectionId');
 
-    const [courses, setCourses] = useState<{ id: number; title: string }[]>([]);
+    const [courses, setCourses] = useState<CourseItem[]>([]);
     const [sections, setSections] = useState<Section[]>([]);
     const [lessons, setLessons] = useState<Lesson[]>([]);
 
@@ -66,51 +110,95 @@ export default function InstructorLessons() {
     const [isSectionsLoading, setIsSectionsLoading] = useState(false);
     const [isLessonsLoading, setIsLessonsLoading] = useState(false);
 
-    // Dialog state
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
+
     const [formTitle, setFormTitle] = useState('');
-    const [formType, setFormType] = useState<'video' | 'article' | 'quiz'>('video');
+    const [formType, setFormType] = useState<'article' | 'resource' | 'quiz'>('article');
+    const [formResourceType, setFormResourceType] = useState<'pdf' | 'pptx' | 'video_link' | 'video_file'>('pdf');
     const [formContent, setFormContent] = useState('');
     const [formVideoUrl, setFormVideoUrl] = useState('');
+    const [formVideoFile, setFormVideoFile] = useState<File | null>(null);
+    const [formPdfFile, setFormPdfFile] = useState<File | null>(null);
+    const [formPptxFile, setFormPptxFile] = useState<File | null>(null);
     const [formDuration, setFormDuration] = useState('');
     const [formOrder, setFormOrder] = useState('');
     const [formIsPreview, setFormIsPreview] = useState(false);
+    const [formQuizQuestions, setFormQuizQuestions] = useState<QuizQuestionForm[]>([createQuizQuestion()]);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // Delete dialog state
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [lessonToDelete, setLessonToDelete] = useState<Lesson | null>(null);
+
+    useEffect(() => {
+        const loadCourses = async () => {
+            setIsCoursesLoading(true);
+            try {
+                const response = await instructorCourseService.getMyCourses();
+                const list = Array.isArray(response) ? response : (response as any).data ?? [];
+                setCourses(list.map((course: any) => ({ id: course.id, title: course.title })));
+            } catch (error: any) {
+                toast({
+                    title: 'Error',
+                    description: error.message || 'Failed to load courses.',
+                    variant: 'destructive',
+                });
+            } finally {
+                setIsCoursesLoading(false);
+            }
+        };
+
+        loadCourses();
+    }, [toast]);
+
+    useEffect(() => {
+        if (urlSectionId) {
+            const sectionId = parseInt(urlSectionId, 10);
+            if (!Number.isNaN(sectionId)) {
+                setSelectedSectionId(sectionId);
+                fetchLessons(sectionId);
+            }
+        }
+    }, [urlSectionId]);
 
     if (!isAuthenticated) {
         return <Navigate to="/login" />;
     }
 
-    // Add this new useEffect below the one that loads courses
-    useEffect(() => {
-        if (urlSectionId) {
-            const sid = parseInt(urlSectionId);
-            setSelectedSectionId(sid);
-            // We fetch lessons using the sid (Section ID)
-            fetchLessons(sid);
+    const fetchLessons = async (sectionId: number) => {
+        setIsLessonsLoading(true);
+        setLessons([]);
+        try {
+            const response = await instructorLessonService.getAll(sectionId);
+            const list = Array.isArray(response) ? response : (response as any).data ?? [];
+            setLessons(list);
+        } catch (error: any) {
+            toast({
+                title: 'Error',
+                description: error.message || 'Failed to load lessons.',
+                variant: 'destructive',
+            });
+        } finally {
+            setIsLessonsLoading(false);
         }
-    }, [urlSectionId]);
+    };
 
     const handleCourseChange = async (value: string) => {
-        const id = parseInt(value);
-        setSelectedCourseId(id);
+        const courseId = parseInt(value, 10);
+        setSelectedCourseId(courseId);
         setSelectedSectionId(null);
-        setLessons([]);
         setSections([]);
+        setLessons([]);
         setIsSectionsLoading(true);
+
         try {
-            const data = await instructorSectionService.getAll(id);
-            const list = Array.isArray(data) ? data : (data as any).data ?? [];
+            const response = await instructorSectionService.getAll(courseId);
+            const list = Array.isArray(response) ? response : (response as any).data ?? [];
             setSections(list);
         } catch (error: any) {
             toast({
                 title: 'Error',
-                description: error.message || 'User does not have the right roles.',
+                description: error.message || 'Failed to load sections.',
                 variant: 'destructive',
             });
         } finally {
@@ -119,37 +207,24 @@ export default function InstructorLessons() {
     };
 
     const handleSectionChange = async (value: string) => {
-        const id = parseInt(value);
-        setSelectedSectionId(id);
-        fetchLessons(id);
-    };
-
-    const fetchLessons = async (sectionId: number) => {
-        setIsLessonsLoading(true);
-        setLessons([]);
-        try {
-            const data = await instructorLessonService.getAll(sectionId);
-            const list = Array.isArray(data) ? data : (data as any).data ?? [];
-            setLessons(list);
-        } catch (error: any) {
-            toast({
-                title: 'Error',
-                description: error.message || 'User does not have the right roles.',
-                variant: 'destructive',
-            });
-        } finally {
-            setIsLessonsLoading(false);
-        }
+        const sectionId = parseInt(value, 10);
+        setSelectedSectionId(sectionId);
+        fetchLessons(sectionId);
     };
 
     const resetForm = () => {
         setFormTitle('');
-        setFormType('video');
+        setFormType('article');
+        setFormResourceType('pdf');
         setFormContent('');
         setFormVideoUrl('');
+        setFormVideoFile(null);
+        setFormPdfFile(null);
+        setFormPptxFile(null);
         setFormDuration('');
         setFormOrder('');
         setFormIsPreview(false);
+        setFormQuizQuestions([createQuizQuestion()]);
     };
 
     const handleAdd = () => {
@@ -161,13 +236,43 @@ export default function InstructorLessons() {
     const handleEdit = (lesson: Lesson) => {
         setEditingLesson(lesson);
         setFormTitle(lesson.title);
-        setFormType(lesson.type);
+        setFormType(normalizeLessonType(lesson));
+        setFormResourceType(normalizeResourceType(lesson));
         setFormContent(lesson.content ?? '');
         setFormVideoUrl(lesson.video_url ?? '');
+        setFormVideoFile(null);
+        setFormPdfFile(null);
+        setFormPptxFile(null);
         setFormDuration(String(lesson.duration ?? ''));
-        setFormOrder(String(lesson.order));
+        setFormOrder(String(lesson.order ?? ''));
         setFormIsPreview(lesson.is_preview);
+        setFormQuizQuestions(normalizeQuizQuestions(lesson.quiz_questions));
         setDialogOpen(true);
+    };
+
+    const updateQuizQuestion = (questionIndex: number, nextQuestion: Partial<QuizQuestionForm>) => {
+        setFormQuizQuestions((previous) =>
+            previous.map((question, index) => (index === questionIndex ? { ...question, ...nextQuestion } : question))
+        );
+    };
+
+    const updateQuizOption = (questionIndex: number, optionIndex: number, value: string) => {
+        setFormQuizQuestions((previous) =>
+            previous.map((question, index) => {
+                if (index !== questionIndex) return question;
+                const options = [...question.options];
+                options[optionIndex] = value;
+                return { ...question, options };
+            })
+        );
+    };
+
+    const addQuizQuestion = () => {
+        setFormQuizQuestions((previous) => [...previous, createQuizQuestion()]);
+    };
+
+    const removeQuizQuestion = (questionIndex: number) => {
+        setFormQuizQuestions((previous) => (previous.length === 1 ? previous : previous.filter((_, index) => index !== questionIndex)));
     };
 
     const handleDeleteClick = (lesson: Lesson) => {
@@ -177,25 +282,81 @@ export default function InstructorLessons() {
 
     const handleSubmit = async () => {
         if (!selectedSectionId) return;
+
         if (!formTitle.trim()) {
             toast({ title: 'Validation', description: 'Title is required', variant: 'destructive' });
             return;
         }
+
         if (!formDuration.trim()) {
             toast({ title: 'Validation', description: 'Duration is required', variant: 'destructive' });
             return;
         }
+
+        if (formType === 'article' && !formContent.trim()) {
+            toast({ title: 'Validation', description: 'Article content is required.', variant: 'destructive' });
+            return;
+        }
+
+        let quizQuestions: unknown = undefined;
+        if (formType === 'quiz') {
+            const normalizedQuestions = formQuizQuestions
+                .map((question) => ({
+                    question: question.question.trim(),
+                    options: question.options.map((option) => option.trim()).filter(Boolean),
+                    correctAnswer: question.correctAnswer,
+                }))
+                .filter((question) => question.question && question.options.length >= 2);
+
+            if (normalizedQuestions.length === 0) {
+                toast({
+                    title: 'Validation',
+                    description: 'Add at least one quiz question with two options.',
+                    variant: 'destructive',
+                });
+                return;
+            }
+
+            quizQuestions = normalizedQuestions;
+        }
+
+        if (formType === 'resource') {
+            if (formResourceType === 'video_link' && !formVideoUrl.trim()) {
+                toast({ title: 'Validation', description: 'Video link is required.', variant: 'destructive' });
+                return;
+            }
+            if (formResourceType === 'video_file' && !editingLesson && !formVideoFile) {
+                toast({ title: 'Validation', description: 'Video file is required.', variant: 'destructive' });
+                return;
+            }
+            if (formResourceType === 'pdf' && !editingLesson && !formPdfFile) {
+                toast({ title: 'Validation', description: 'PDF file is required.', variant: 'destructive' });
+                return;
+            }
+            if (formResourceType === 'pptx' && !editingLesson && !formPptxFile) {
+                toast({ title: 'Validation', description: 'PPTX file is required.', variant: 'destructive' });
+                return;
+            }
+        }
+
         setIsSubmitting(true);
         try {
             const payload = {
                 title: formTitle.trim(),
                 type: formType,
-                duration: parseInt(formDuration) || 0,
-                content: formContent || undefined,
-                video_url: formVideoUrl || undefined,
-                order: formOrder ? parseInt(formOrder) : undefined,
+                resource_type: formType === 'resource' ? formResourceType : undefined,
+                duration: parseInt(formDuration, 10) || 0,
+                content: formType === 'article' ? formContent : undefined,
+                video_url: formType === 'resource' && formResourceType === 'video_link' ? formVideoUrl : undefined,
+                order: formOrder ? parseInt(formOrder, 10) : undefined,
                 is_preview: formIsPreview,
+                video_file: formType === 'resource' && formResourceType === 'video_file' ? formVideoFile : null,
+                pdf_file: formType === 'resource' && formResourceType === 'pdf' ? formPdfFile : null,
+                attachment_file: null,
+                pptx_file: formType === 'resource' && formResourceType === 'pptx' ? formPptxFile : null,
+                quiz_questions: formType === 'quiz' ? quizQuestions : undefined,
             };
+
             if (editingLesson) {
                 await instructorLessonService.update(selectedSectionId, editingLesson.id, payload);
                 toast({ title: 'Success', description: 'Lesson updated successfully' });
@@ -203,7 +364,9 @@ export default function InstructorLessons() {
                 await instructorLessonService.create(selectedSectionId, payload);
                 toast({ title: 'Success', description: 'Lesson created successfully' });
             }
+
             setDialogOpen(false);
+            resetForm();
             fetchLessons(selectedSectionId);
         } catch (error: any) {
             toast({ title: 'Error', description: error.message || 'Failed to save lesson', variant: 'destructive' });
@@ -229,9 +392,10 @@ export default function InstructorLessons() {
     };
 
     const typeColors: Record<string, string> = {
-        video: 'bg-blue-100 text-blue-800',
         article: 'bg-green-100 text-green-800',
+        resource: 'bg-blue-100 text-blue-800',
         quiz: 'bg-purple-100 text-purple-800',
+        video: 'bg-blue-100 text-blue-800',
     };
 
     return (
@@ -242,7 +406,6 @@ export default function InstructorLessons() {
                     <Header />
                     <main className="flex-1 p-6">
                         <div className="max-w-7xl mx-auto space-y-6">
-                            {/* Page Header */}
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div className="flex items-center gap-3">
                                     <BookOpen className="h-8 w-8 text-primary" />
@@ -251,13 +414,9 @@ export default function InstructorLessons() {
                                         <p className="text-muted-foreground">Manage course lessons as an instructor</p>
                                     </div>
                                 </div>
-                                {/* Create button at top if section is selected */}
-                                {(selectedSectionId || urlSectionId) && (
-                                    <Button onClick={handleAdd}>+ Add New Lesson</Button>
-                                )}
+                                {(selectedSectionId || urlSectionId) && <Button onClick={handleAdd}>+ Add New Lesson</Button>}
                             </div>
 
-                            {/* Selectors */}
                             {!urlSectionId && (
                                 <Card>
                                     <CardContent className="pt-6">
@@ -280,10 +439,7 @@ export default function InstructorLessons() {
 
                                             <div className="flex-1 min-w-[200px]">
                                                 <Label className="mb-2 block">Select Section</Label>
-                                                <Select
-                                                    onValueChange={handleSectionChange}
-                                                    disabled={!selectedCourseId || isSectionsLoading}
-                                                >
+                                                <Select onValueChange={handleSectionChange} disabled={!selectedCourseId || isSectionsLoading}>
                                                     <SelectTrigger>
                                                         <SelectValue
                                                             placeholder={
@@ -307,29 +463,22 @@ export default function InstructorLessons() {
                                                 </Select>
                                             </div>
 
-                                            {selectedSectionId && (
-                                                <Button onClick={handleAdd}>+ Add Lesson</Button>
-                                            )}
+                                            {selectedSectionId && <Button onClick={handleAdd}>+ Add Lesson</Button>}
                                         </div>
                                     </CardContent>
                                 </Card>
                             )}
 
-                            {/* Lessons Table */}
                             <Card>
                                 <CardContent className="pt-6">
                                     {(!selectedCourseId && !urlSectionId) ? (
-                                        <p className="text-center text-muted-foreground py-8">
-                                            Please select a course to get started.
-                                        </p>
+                                        <p className="text-center text-muted-foreground py-8">Please select a course to get started.</p>
                                     ) : (!selectedSectionId && !urlSectionId) ? (
-                                        <p className="text-center text-muted-foreground py-8">
-                                            Please select a section to view its lessons.
-                                        </p>
+                                        <p className="text-center text-muted-foreground py-8">Please select a section to view its lessons.</p>
                                     ) : isLessonsLoading ? (
                                         <p className="text-center text-muted-foreground py-8">Loading lessons...</p>
                                     ) : lessons.length === 0 ? (
-                                        <p className="text-center text-muted-foreground py-8">No data available</p>
+                                        <p className="text-center text-muted-foreground py-8">No lessons available.</p>
                                     ) : (
                                         <Table>
                                             <TableHeader>
@@ -348,17 +497,13 @@ export default function InstructorLessons() {
                                                         <TableCell>{lesson.id}</TableCell>
                                                         <TableCell className="font-medium">{lesson.title}</TableCell>
                                                         <TableCell>
-                                                            <span
-                                                                className={`px-2 py-1 rounded text-xs font-medium ${typeColors[lesson.type] ?? ''}`}
-                                                            >
-                                                                {lesson.type}
+                                                            <span className={`px-2 py-1 rounded text-xs font-medium ${typeColors[lesson.type] ?? ''}`}>
+                                                                {lesson.type === 'video' ? 'resource' : lesson.type}
                                                             </span>
                                                         </TableCell>
                                                         <TableCell>{lesson.order}</TableCell>
                                                         <TableCell>
-                                                            <Badge variant={lesson.is_preview ? 'default' : 'secondary'}>
-                                                                {lesson.is_preview ? 'Yes' : 'No'}
-                                                            </Badge>
+                                                            <Badge variant={lesson.is_preview ? 'default' : 'secondary'}>{lesson.is_preview ? 'Yes' : 'No'}</Badge>
                                                         </TableCell>
                                                         <TableCell className="text-right space-x-2">
                                                             <Button variant="ghost" size="sm" onClick={() => handleEdit(lesson)}>
@@ -380,91 +525,185 @@ export default function InstructorLessons() {
                 </div>
             </div>
 
-            {/* Create / Edit Dialog */}
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent className="max-w-lg">
+                <DialogContent className="max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>{editingLesson ? 'Edit Lesson' : 'Add New Lesson'}</DialogTitle>
-                        <DialogDescription>
-                            {editingLesson ? 'Update the lesson details.' : 'Create a new lesson for this section.'}
-                        </DialogDescription>
+                        <DialogDescription>{editingLesson ? 'Update the lesson details.' : 'Create a new lesson for this section.'}</DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-4 py-2">
+
+                    <div className="space-y-4 py-2 max-h-[70vh] overflow-y-auto pr-2">
                         <div>
                             <Label htmlFor="lesson-title">Title *</Label>
-                            <Input
-                                id="lesson-title"
-                                placeholder="Enter lesson title"
-                                value={formTitle}
-                                onChange={(e) => setFormTitle(e.target.value)}
-                                className="mt-1"
-                            />
+                            <Input id="lesson-title" value={formTitle} onChange={(e) => setFormTitle(e.target.value)} className="mt-1" />
                         </div>
+
                         <div>
                             <Label htmlFor="lesson-type">Type</Label>
-                            <Select value={formType} onValueChange={(v) => setFormType(v as any)}>
+                            <Select value={formType} onValueChange={(value) => setFormType(value as 'article' | 'resource' | 'quiz')}>
                                 <SelectTrigger className="mt-1">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="video">Video</SelectItem>
                                     <SelectItem value="article">Article</SelectItem>
+                                    <SelectItem value="resource">Resource</SelectItem>
                                     <SelectItem value="quiz">Quiz</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
-                        {formType === 'video' && (
+
+                        {formType === 'article' && (
                             <div>
-                                <Label htmlFor="lesson-video">Video URL</Label>
-                                <Input
-                                    id="lesson-video"
-                                    placeholder="https://..."
-                                    value={formVideoUrl}
-                                    onChange={(e) => setFormVideoUrl(e.target.value)}
+                                <Label htmlFor="lesson-content">Content</Label>
+                                <Textarea
+                                    id="lesson-content"
+                                    value={formContent}
+                                    onChange={(e) => setFormContent(e.target.value)}
                                     className="mt-1"
+                                    rows={5}
+                                    placeholder="Write article content"
                                 />
                             </div>
                         )}
-                        <div>
-                            <Label htmlFor="lesson-content">Content</Label>
-                            <Textarea
-                                id="lesson-content"
-                                placeholder="Lesson content or description..."
-                                value={formContent}
-                                onChange={(e) => setFormContent(e.target.value)}
-                                className="mt-1"
-                                rows={3}
-                            />
-                        </div>
-                        <div className="flex gap-4">
-                            <div className="flex-1">
+
+                        {formType === 'resource' && (
+                            <div className="space-y-4 rounded-lg border bg-muted/20 p-4">
+                                <div>
+                                    <Label htmlFor="lesson-resource-type">Resource Type</Label>
+                                    <Select value={formResourceType} onValueChange={(value) => setFormResourceType(value as 'pdf' | 'pptx' | 'video_link' | 'video_file')}>
+                                        <SelectTrigger className="mt-1">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="pdf">PDF</SelectItem>
+                                            <SelectItem value="pptx">PPTX</SelectItem>
+                                            <SelectItem value="video_link">Video Link</SelectItem>
+                                            <SelectItem value="video_file">Video File</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                {formResourceType === 'pdf' && (
+                                    <div>
+                                        <Label htmlFor="lesson-pdf-file">Upload PDF</Label>
+                                        <Input id="lesson-pdf-file" type="file" accept=".pdf" className="mt-1" onChange={(e) => setFormPdfFile(e.target.files?.[0] || null)} />
+                                    </div>
+                                )}
+
+                                {formResourceType === 'pptx' && (
+                                    <div>
+                                        <Label htmlFor="lesson-pptx-file">Upload PPTX</Label>
+                                        <Input id="lesson-pptx-file" type="file" accept=".ppt,.pptx" className="mt-1" onChange={(e) => setFormPptxFile(e.target.files?.[0] || null)} />
+                                    </div>
+                                )}
+
+                                {formResourceType === 'video_link' && (
+                                    <div>
+                                        <Label htmlFor="lesson-video-url">Video Link</Label>
+                                        <Input
+                                            id="lesson-video-url"
+                                            value={formVideoUrl}
+                                            onChange={(e) => setFormVideoUrl(e.target.value)}
+                                            className="mt-1"
+                                            placeholder="https://youtube.com/..."
+                                        />
+                                    </div>
+                                )}
+
+                                {formResourceType === 'video_file' && (
+                                    <div>
+                                        <Label htmlFor="lesson-video-file">Upload Video</Label>
+                                        <Input id="lesson-video-file" type="file" accept="video/*" className="mt-1" onChange={(e) => setFormVideoFile(e.target.files?.[0] || null)} />
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {formType === 'quiz' && (
+                            <div className="space-y-4 rounded-lg border bg-muted/20 p-4">
+                                <div className="flex items-center justify-between">
+                                    <Label className="text-base font-semibold">Quiz Questions</Label>
+                                    <Button type="button" variant="outline" size="sm" onClick={addQuizQuestion}>
+                                        + Add Question
+                                    </Button>
+                                </div>
+
+                                <div className="space-y-4">
+                                    {formQuizQuestions.map((question, questionIndex) => (
+                                        <div key={questionIndex} className="rounded-lg border bg-background p-4 space-y-4">
+                                            <div className="flex items-center justify-between gap-3">
+                                                <p className="font-medium">Question {questionIndex + 1}</p>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => removeQuizQuestion(questionIndex)}
+                                                    disabled={formQuizQuestions.length === 1}
+                                                >
+                                                    Remove
+                                                </Button>
+                                            </div>
+
+                                            <div>
+                                                <Label>Question text</Label>
+                                                <Textarea
+                                                    className="mt-1"
+                                                    rows={3}
+                                                    value={question.question}
+                                                    onChange={(e) => updateQuizQuestion(questionIndex, { question: e.target.value })}
+                                                    placeholder="Enter the quiz question"
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-3 md:grid-cols-2">
+                                                {question.options.map((option, optionIndex) => (
+                                                    <div key={optionIndex} className="space-y-1">
+                                                        <Label>Option {optionIndex + 1}</Label>
+                                                        <Input
+                                                            value={option}
+                                                            onChange={(e) => updateQuizOption(questionIndex, optionIndex, e.target.value)}
+                                                            placeholder={`Option ${optionIndex + 1}`}
+                                                        />
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            <div>
+                                                <Label>Correct Answer</Label>
+                                                <Select
+                                                    value={String(question.correctAnswer)}
+                                                    onValueChange={(value) => updateQuizQuestion(questionIndex, { correctAnswer: parseInt(value, 10) })}
+                                                >
+                                                    <SelectTrigger className="mt-1">
+                                                        <SelectValue placeholder="Choose correct option" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {question.options.map((_, optionIndex) => (
+                                                            <SelectItem key={optionIndex} value={String(optionIndex)}>
+                                                                Option {optionIndex + 1}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="grid gap-4 md:grid-cols-3">
+                            <div>
                                 <Label htmlFor="lesson-order">Order</Label>
-                                <Input
-                                    id="lesson-order"
-                                    type="number"
-                                    placeholder="e.g. 1"
-                                    value={formOrder}
-                                    onChange={(e) => setFormOrder(e.target.value)}
-                                    className="mt-1"
-                                />
+                                <Input id="lesson-order" type="number" value={formOrder} onChange={(e) => setFormOrder(e.target.value)} className="mt-1" />
                             </div>
-                            <div className="flex-1">
-                                <Label htmlFor="lesson-duration">Duration (mins) *</Label>
-                                <Input
-                                    id="lesson-duration"
-                                    type="number"
-                                    placeholder="e.g. 10"
-                                    value={formDuration}
-                                    onChange={(e) => setFormDuration(e.target.value)}
-                                    className="mt-1"
-                                />
+                            <div>
+                                <Label htmlFor="lesson-duration">Duration (minutes) *</Label>
+                                <Input id="lesson-duration" type="number" value={formDuration} onChange={(e) => setFormDuration(e.target.value)} className="mt-1" />
                             </div>
-                            <div className="flex-1">
-                                <Label>Is Preview?</Label>
-                                <Select
-                                    value={formIsPreview ? 'yes' : 'no'}
-                                    onValueChange={(v) => setFormIsPreview(v === 'yes')}
-                                >
+                            <div>
+                                <Label htmlFor="lesson-preview">Preview lesson</Label>
+                                <Select value={formIsPreview ? 'yes' : 'no'} onValueChange={(value) => setFormIsPreview(value === 'yes')}>
                                     <SelectTrigger className="mt-1">
                                         <SelectValue />
                                     </SelectTrigger>
@@ -476,6 +715,7 @@ export default function InstructorLessons() {
                             </div>
                         </div>
                     </div>
+
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={isSubmitting}>
                             Cancel
@@ -487,7 +727,6 @@ export default function InstructorLessons() {
                 </DialogContent>
             </Dialog>
 
-            {/* Delete Confirm Dialog */}
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>

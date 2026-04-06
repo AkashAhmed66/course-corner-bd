@@ -34,9 +34,7 @@ class InstructorApplicationService {
         if (payload.bio) formData.append('bio', payload.bio);
         if (payload.cv_file) formData.append('cv_file', payload.cv_file);
 
-        await apiService.post('/instructor-applications', formData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        await apiService.post('/instructor-applications', formData);
     }
 
     /**

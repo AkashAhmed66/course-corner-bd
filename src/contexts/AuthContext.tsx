@@ -6,7 +6,17 @@ interface User {
   id: string | number;
   name: string;
   email: string;
+  phone?: string | null;
+  bio?: string | null;
+  avatar?: string | null;
+  avatar_url?: string | null;
+  facebook_url?: string | null;
+  twitter_url?: string | null;
+  linkedin_url?: string | null;
+  github_url?: string | null;
   roles?: { id: number; name: string }[];
+  permissions?: { id?: number; name: string }[];
+  all_permissions?: Array<{ id?: number; name: string } | string>;
 }
 
 interface AuthContextType {
@@ -16,35 +26,47 @@ interface AuthContextType {
   logout: () => void;
   isAuthenticated: boolean;
   hasRole: (roleName: string) => boolean;
+  hasPermission: (permissionName: string) => boolean;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// Static user for demo
-const DEMO_USER = {
-  id: '1',
-  name: 'John Doe',
-  email: 'demo@example.com',
-};
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(apiService.isAuthenticated());
   const navigate = useNavigate();
 
+  const refreshProfile = async () => {
+    const profile = await apiService.get<User>('/profile');
+    setUser(profile);
+    localStorage.setItem('user', JSON.stringify(profile));
+    setIsAuthenticated(true);
+  };
+
   // Check for existing token on mount
   useEffect(() => {
     const token = apiService.getToken();
-    if (token && !user) {
-      // If token exists but no user, restore user from localStorage or set demo user
-      const savedUser = localStorage.getItem('user');
-      if (savedUser) {
-        setUser(JSON.parse(savedUser));
-      } else {
-        setUser(DEMO_USER);
+    if (!token || user) return;
+
+    const initializeUser = async () => {
+      try {
+        await refreshProfile();
+      } catch {
+        const savedUser = localStorage.getItem('user');
+        if (savedUser) {
+          setUser(JSON.parse(savedUser));
+          setIsAuthenticated(true);
+          return;
+        }
+
+        apiService.clearTokens();
+        setUser(null);
+        setIsAuthenticated(false);
       }
-      setIsAuthenticated(true);
-    }
+    };
+
+    initializeUser();
   }, []);
 
   const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
@@ -61,9 +83,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         const loggedInUser = await apiService.get("/profile");
 
-        setUser(loggedInUser);
+        setUser(loggedInUser as User);
         localStorage.setItem('user', JSON.stringify(loggedInUser));
-
         setIsAuthenticated(true);
         return { success: true };
       } catch (error: any) {
@@ -109,8 +130,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return user.roles.some((role: any) => role.name.toLowerCase() === roleName.toLowerCase());
   };
 
+  const hasPermission = (permissionName: string): boolean => {
+    if (!user) return false;
+
+    const normalizedPermission = permissionName.toLowerCase();
+    const permissionNames = new Set<string>();
+
+    (user.permissions || []).forEach((permission: any) => {
+      if (permission?.name) {
+        permissionNames.add(String(permission.name).toLowerCase());
+      }
+    });
+
+    (user.all_permissions || []).forEach((permission: any) => {
+      if (typeof permission === 'string') {
+        permissionNames.add(permission.toLowerCase());
+      } else if (permission?.name) {
+        permissionNames.add(String(permission.name).toLowerCase());
+      }
+    });
+
+    return permissionNames.has(normalizedPermission);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, isAuthenticated, hasRole }}>
+    <AuthContext.Provider value={{ user, login, register, logout, isAuthenticated, hasRole, hasPermission, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

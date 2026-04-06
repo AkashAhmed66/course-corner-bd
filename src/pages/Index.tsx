@@ -18,7 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { courseService } from '@/services/courseService';
 import { Course, Category } from '@/types/course';
-import { Loader2 } from 'lucide-react';
+import { CourseGridSkeleton } from '@/components/loading/PageSkeletons';
 
 const Index = () => {
   const { t } = useLanguage();
@@ -157,9 +157,7 @@ const Index = () => {
             </div>
 
             {loading ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              </div>
+              <CourseGridSkeleton count={6} />
             ) : error ? (
               <div className="text-center py-12 text-red-500">
                 <p>{error}</p>

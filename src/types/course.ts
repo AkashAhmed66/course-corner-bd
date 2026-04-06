@@ -38,6 +38,7 @@ export interface Course {
     category: Category;
     average_rating?: string; // API seems to return string "3.6667"
     total_students?: number;
+    is_favorited?: boolean;
 }
 
 export interface Lesson {
@@ -45,11 +46,21 @@ export interface Lesson {
     section_id: number;
     title: string;
     content: string;
-    type: 'video' | 'article' | 'quiz';
+    type: 'article' | 'resource' | 'quiz' | 'video';
+    resource_type?: 'pdf' | 'pptx' | 'video_link' | 'video_file' | null;
     video_url: string | null;
+    video_file_path?: string | null;
+    video_file_url?: string | null;
+    pdf_file_path?: string | null;
+    pdf_file_url?: string | null;
+    attachment_file_path?: string | null;
+    attachment_file_url?: string | null;
+    pptx_file_path?: string | null;
+    pptx_file_url?: string | null;
     duration: number;
     order: number;
     is_preview: boolean;
+    quiz_questions?: QuizQuestion[];
     created_at: string;
     updated_at: string;
 }
@@ -83,7 +94,7 @@ export interface Review {
 }
 
 export interface QuizQuestion {
-    id: number;
+    id?: number;
     question: string;
     options: string[];
     correctAnswer: number;

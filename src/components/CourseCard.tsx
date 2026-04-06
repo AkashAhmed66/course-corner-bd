@@ -1,14 +1,30 @@
-import { Link } from 'react-router-dom';
-import { Clock, Users, Star } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Clock, Users, Star, Heart } from 'lucide-react';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import { favoriteService } from '@/services/favoriteService';
 import { Course } from '@/types/course';
 
 interface CourseCardProps {
   course: Course;
+  onFavoriteChange?: (courseId: number, isFavorite: boolean) => void;
 }
 
-export const CourseCard = ({ course }: CourseCardProps) => {
+export const CourseCard = ({ course, onFavoriteChange }: CourseCardProps) => {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+  const { toast } = useToast();
+  const [isFavorite, setIsFavorite] = useState<boolean>(!!course.is_favorited);
+  const [isFavoriteLoading, setIsFavoriteLoading] = useState(false);
+
+  useEffect(() => {
+    setIsFavorite(!!course.is_favorited);
+  }, [course.id, course.is_favorited]);
+
   // Helper to format duration (minutes to hours/min)
   const formatDuration = (minutes: number) => {
     const hours = Math.floor(minutes / 60);
@@ -17,6 +33,41 @@ export const CourseCard = ({ course }: CourseCardProps) => {
       return `${hours}h ${mins > 0 ? `${mins}m` : ''}`;
     }
     return `${mins}m`;
+  };
+
+  const handleFavoriteToggle = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+
+    if (isFavoriteLoading) {
+      return;
+    }
+
+    try {
+      setIsFavoriteLoading(true);
+      if (isFavorite) {
+        await favoriteService.removeFromFavorites(course.id);
+        setIsFavorite(false);
+        onFavoriteChange?.(course.id, false);
+      } else {
+        await favoriteService.addToFavorites(course.id);
+        setIsFavorite(true);
+        onFavoriteChange?.(course.id, true);
+      }
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update favorites.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsFavoriteLoading(false);
+    }
   };
 
   return (
@@ -35,6 +86,17 @@ export const CourseCard = ({ course }: CourseCardProps) => {
           <Badge className="absolute right-2 top-2 bg-background/90 text-foreground">
             {course.category?.name || 'Uncategorized'}
           </Badge>
+          <Button
+            type="button"
+            size="icon"
+            variant="secondary"
+            onClick={handleFavoriteToggle}
+            disabled={isFavoriteLoading}
+            className="absolute left-2 top-2 h-8 w-8 bg-background/90 hover:bg-background"
+            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          >
+            <Heart className={`h-4 w-4 ${isFavorite ? 'fill-red-500 text-red-500' : 'text-foreground'}`} />
+          </Button>
         </div>
         <CardContent className="p-4 flex-1">
           <h3 className="mb-2 line-clamp-2 font-semibold group-hover:text-primary">

@@ -248,7 +248,7 @@ export default function InstructorSections() {
                                     ) : isLoading ? (
                                         <p className="text-center text-muted-foreground py-8">Loading sections...</p>
                                     ) : sections.length === 0 ? (
-                                        <p className="text-center text-muted-foreground py-8">No data available</p>
+                                        <p className="text-center text-muted-foreground py-8">No sections available for this course yet.</p>
                                     ) : (
                                         <Table>
                                             <TableHeader>

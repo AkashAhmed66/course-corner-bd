@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { AppSidebar } from '@/components/AppSidebar';
 import { CoursePreviewContent } from '@/components/CoursePreviewContent';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -16,6 +17,7 @@ import { courseService } from '@/services/courseService';
 import { CourseDetail as CourseDetailType } from '@/types/course';
 import { enrollmentService } from '@/services/enrollmentService';
 import { Loader2 } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const CourseDetail = () => {
   const { courseId } = useParams();
@@ -193,12 +195,32 @@ const CourseDetail = () => {
   if (loading) {
     return (
       <SidebarProvider>
-        <div className="min-h-screen flex w-full flex-col">
-          <Header />
-          <div className="flex-1 flex items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="min-h-screen flex w-full">
+          {isAuthenticated && <AppSidebar />}
+          <div className="flex-1 flex flex-col">
+            <Header />
+            <main className="flex-1">
+              <div className="container py-12">
+                <div className="grid gap-8 lg:grid-cols-3">
+                  <div className="lg:col-span-2 space-y-6">
+                    <Skeleton className="h-[300px] w-full rounded-xl" />
+                    <Skeleton className="h-8 w-2/3" />
+                    <Skeleton className="h-4 w-1/3" />
+                    <Skeleton className="h-36 w-full" />
+                  </div>
+                  <div className="lg:col-span-1">
+                    <div className="rounded-lg border p-6 space-y-4">
+                      <Skeleton className="h-6 w-44" />
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-10 w-full" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </main>
+            <Footer />
           </div>
-          <Footer />
         </div>
       </SidebarProvider>
     );
@@ -207,18 +229,21 @@ const CourseDetail = () => {
   if (error || !course) {
     return (
       <SidebarProvider>
-        <div className="flex min-h-screen flex-col">
-          <Header />
-          <div className="flex flex-1 items-center justify-center">
-            <div className="text-center">
-              <h1 className="text-2xl font-bold">Course not found</h1>
-              <p className="text-muted-foreground mt-2">{error || "The requested course could not be found."}</p>
-              <Link to="/">
-                <Button className="mt-4">Go back home</Button>
-              </Link>
+        <div className="min-h-screen flex w-full">
+          {isAuthenticated && <AppSidebar />}
+          <div className="flex-1 flex flex-col">
+            <Header />
+            <div className="flex flex-1 items-center justify-center">
+              <div className="text-center">
+                <h1 className="text-2xl font-bold">Course not found</h1>
+                <p className="text-muted-foreground mt-2">{error || "The requested course could not be found."}</p>
+                <Link to="/">
+                  <Button className="mt-4">Go back home</Button>
+                </Link>
+              </div>
             </div>
+            <Footer />
           </div>
-          <Footer />
         </div>
       </SidebarProvider>
     );
@@ -226,70 +251,73 @@ const CourseDetail = () => {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen flex-col w-full">
-        <Header />
+      <div className="min-h-screen flex w-full">
+        {isAuthenticated && <AppSidebar />}
+        <div className="flex-1 flex flex-col">
+          <Header />
 
-        <main className="flex-1">
-          <div className="container py-12">
-            <div className="grid gap-8 lg:grid-cols-3">
-              {/* Left Column - Course Info */}
-              <div className="lg:col-span-2">
-                <CoursePreviewContent course={course} />
-              </div>
+          <main className="flex-1">
+            <div className="container py-12">
+              <div className="grid gap-8 lg:grid-cols-3">
+                {/* Left Column - Course Info */}
+                <div className="lg:col-span-2">
+                  <CoursePreviewContent course={course} />
+                </div>
 
-              {/* Right Column - Enrollment Details */}
-              <div className="lg:col-span-1">
-                <Card className="sticky top-20">
-                  <CardHeader>
-                    <CardTitle>{t('enrollmentDetails')}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="space-y-4">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">{t('totalDuration')}</span>
-                        <span className="font-semibold">{formatDuration(course.duration)}</span>
+                {/* Right Column - Enrollment Details */}
+                <div className="lg:col-span-1">
+                  <Card className="sticky top-20">
+                    <CardHeader>
+                      <CardTitle>{t('enrollmentDetails')}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      <div className="space-y-4">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">{t('totalDuration')}</span>
+                          <span className="font-semibold">{formatDuration(course.duration)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">{t('totalParts')}</span>
+                          <span className="font-semibold">{course.sections?.length || 0}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">{t('courseId')}</span>
+                          <span className="font-mono font-semibold">{course.id}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">{t('instructor')}</span>
+                          <span className="font-semibold">{course.instructor?.name}</span>
+                        </div>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">{t('totalParts')}</span>
-                        <span className="font-semibold">{course.sections?.length || 0}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">{t('courseId')}</span>
-                        <span className="font-mono font-semibold">{course.id}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">{t('instructor')}</span>
-                        <span className="font-semibold">{course.instructor?.name}</span>
-                      </div>
-                    </div>
 
-                    <Separator />
+                      <Separator />
 
-                    <Button onClick={handleEnroll} className="w-full" size="lg" disabled={checkingEnrollment}>
-                      {checkingEnrollment ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                      {isEnrolled ? "Resume Course" : t('enroll')}
-                    </Button>
+                      <Button onClick={handleEnroll} className="w-full" size="lg" disabled={checkingEnrollment}>
+                        {checkingEnrollment ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        {isEnrolled ? "Resume Course" : t('enroll')}
+                      </Button>
 
 
-                    <ul className="space-y-2 text-sm text-muted-foreground">
-                      <li className="flex items-start gap-2">
-                        <span>✓</span>
-                        <span>Lifetime access</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span>✓</span>
-                        <span>Certificate of completion</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span>✓</span>
-                        <span>Mobile and desktop access</span>
-                      </li>
-                    </ul>
-                  </CardContent>
-                </Card>
+                      <ul className="space-y-2 text-sm text-muted-foreground">
+                        <li className="flex items-start gap-2">
+                          <span>✓</span>
+                          <span>Lifetime access</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <span>✓</span>
+                          <span>Certificate of completion</span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <span>✓</span>
+                          <span>Mobile and desktop access</span>
+                        </li>
+                      </ul>
+                    </CardContent>
+                  </Card>
+                </div>
               </div>
             </div>
-          </div>
+          </main>
 
           {/* Reviews Section */}
           <div className="container pb-12">
@@ -450,10 +478,8 @@ const CourseDetail = () => {
               </div>
             )}
           </div>
-
-        </main>
-
-        <Footer />
+          <Footer />
+        </div>
       </div>
     </SidebarProvider>
   );

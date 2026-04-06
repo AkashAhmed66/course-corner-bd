@@ -14,9 +14,10 @@ import { useAuth } from '@/contexts/AuthContext';
 
 export const Header = () => {
   const { language, setLanguage, t } = useLanguage();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, hasRole } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const isInstructor = hasRole('instructor') || user?.roles?.some((role: any) => role?.name?.toLowerCase() === 'instructor');
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
@@ -53,7 +54,7 @@ export const Header = () => {
           </Link>
 
           {/* Teach on NBM button —  visible when user is authenticated and on home page*/}
-          {isAuthenticated && location.pathname !== '/' && (
+            {isAuthenticated && !isInstructor && location.pathname !== '/' && (
     <Link to="/teach">
         <Button className="bg-[#426384] hover:bg-[#2e4b64] text-white">
             {t('teachOnNBM')}

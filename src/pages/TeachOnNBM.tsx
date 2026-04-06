@@ -4,9 +4,12 @@ import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { AppSidebar } from '@/components/AppSidebar';
 import { toast } from 'sonner';
 import { BookOpen, Users, Award } from 'lucide-react';
 import { instructorApplicationService } from '@/services/instructorApplicationService';
+import { useAuth } from '@/contexts/AuthContext';
+import { Card, CardContent } from '@/components/ui/card';
 
 const benefits = [
     { icon: <BookOpen className="h-7 w-7 text-[#426384]" />, title: 'Share Your Knowledge', desc: 'Teach thousands of learners across Bangladesh.' },
@@ -15,6 +18,8 @@ const benefits = [
 ];
 
 const TeachOnNBM = () => {
+    const { isAuthenticated, hasRole, user } = useAuth();
+    const isInstructor = hasRole('instructor') || user?.roles?.some((role: any) => role?.name?.toLowerCase() === 'instructor');
     const [form, setForm] = useState({
         name: '',
         email: '',
@@ -59,9 +64,24 @@ const TeachOnNBM = () => {
 
     return (
         <SidebarProvider>
-            <div className="flex min-h-screen flex-col w-full">
-                <Header />
-                <main className="flex-1 w-full">
+            <div className="min-h-screen flex w-full">
+                {isAuthenticated && <AppSidebar />}
+                <div className="flex-1 flex flex-col">
+                    <Header />
+                    <main className="flex-1 w-full">
+                    {isInstructor ? (
+                        <section className="container py-16">
+                            <Card>
+                                <CardContent className="py-14 text-center space-y-3">
+                                    <h2 className="text-2xl font-bold">This page is not available</h2>
+                                    <p className="text-muted-foreground">
+                                        You already have instructor access, so you do not need to apply again.
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        </section>
+                    ) : (
+                    <>
                     {/* Hero */}
                     <section className="bg-gradient-to-br from-[#1a2e44] to-[#426384] py-20 text-white text-center">
                         <h1 className="text-4xl font-extrabold mb-3">Teach on NBM Academy</h1>
@@ -135,8 +155,11 @@ const TeachOnNBM = () => {
                             </form>
                         </div>
                     </section>
-                </main>
-                <Footer />
+                    </>
+                    )}
+                    </main>
+                    <Footer />
+                </div>
             </div>
         </SidebarProvider>
     );

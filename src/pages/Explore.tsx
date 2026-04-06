@@ -6,11 +6,14 @@ import { CourseCard } from '@/components/CourseCard';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { AppSidebar } from '@/components/AppSidebar';
+import { useAuth } from '@/contexts/AuthContext';
 import { courseService } from '@/services/courseService';
 import { Course, Category } from '@/types/course';
-import { Loader2 } from 'lucide-react';
+import { CourseGridSkeleton } from '@/components/loading/PageSkeletons';
 
 const Explore = () => {
+  const { isAuthenticated } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -51,9 +54,11 @@ const Explore = () => {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen flex-col w-full">
-        <Header />
-        <main className="flex-1 w-full">
+      <div className="min-h-screen flex w-full">
+        {isAuthenticated && <AppSidebar />}
+        <div className="flex-1 flex flex-col">
+          <Header />
+          <main className="flex-1 w-full">
           {/* Page Hero */}
           <section className="bg-gradient-to-br from-[#1a2e44] to-[#426384] py-16 text-white text-center">
             <h1 className="text-4xl font-extrabold mb-3">Explore Courses</h1>
@@ -93,9 +98,7 @@ const Explore = () => {
 
             {/* Course Grid */}
             {loading ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              </div>
+              <CourseGridSkeleton count={6} />
             ) : (
               <>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -111,8 +114,9 @@ const Explore = () => {
               </>
             )}
           </section>
-        </main>
-        <Footer />
+          </main>
+          <Footer />
+        </div>
       </div>
     </SidebarProvider>
   );

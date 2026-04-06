@@ -8,8 +8,9 @@ import { Heart, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { CourseCard } from '@/components/CourseCard';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { courseService } from '@/services/courseService';
+import { favoriteService } from '@/services/favoriteService';
 import { Course } from '@/types/course';
+import { SidebarPageSkeleton } from '@/components/loading/PageSkeletons';
 
 const Favorites = () => {
   const navigate = useNavigate();
@@ -23,12 +24,8 @@ const Favorites = () => {
     const fetchCourses = async () => {
       setLoading(true);
       try {
-        const response = await courseService.getAllCourses();
-        const allCourses = response.data;
-        // Mock favorite courses for demo: take first 3
-        if (allCourses.length > 0) {
-          setFavoriteCourses(allCourses.slice(0, 3));
-        }
+        const favorites = await favoriteService.getFavorites();
+        setFavoriteCourses(favorites);
       } catch (error) {
         console.error("Failed to fetch favorites", error);
       } finally {
@@ -49,8 +46,16 @@ const Favorites = () => {
   if (loading) {
     return (
       <SidebarProvider>
-        <div className="min-h-screen flex w-full items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="min-h-screen flex w-full">
+          <AppSidebar />
+          <div className="flex-1 flex flex-col">
+            <Header />
+            <main className="flex-1 p-6">
+              <div className="max-w-6xl mx-auto">
+                <SidebarPageSkeleton titleWidth="w-48" subtitleWidth="w-64" />
+              </div>
+            </main>
+          </div>
         </div>
       </SidebarProvider>
     );
@@ -79,7 +84,15 @@ const Favorites = () => {
               ) : (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                   {favoriteCourses.map((course) => (
-                    <CourseCard key={course.id} course={course} />
+                    <CourseCard
+                      key={course.id}
+                      course={course}
+                      onFavoriteChange={(courseId, isFavorite) => {
+                        if (!isFavorite) {
+                          setFavoriteCourses((previous) => previous.filter((item) => item.id !== courseId));
+                        }
+                      }}
+                    />
                   ))}
                 </div>
               )}

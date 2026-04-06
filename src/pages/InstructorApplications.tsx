@@ -10,6 +10,7 @@ import {
     instructorApplicationService,
     InstructorApplication,
 } from '@/services/instructorApplicationService';
+import { TableSkeleton } from '@/components/loading/PageSkeletons';
 
 const statusColor: Record<string, string> = {
     pending: 'bg-yellow-100 text-yellow-800',
@@ -74,9 +75,7 @@ export const InstructorApplications = () => {
                         </div>
 
                         {loading ? (
-                            <div className="flex justify-center py-20">
-                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                            </div>
+                            <TableSkeleton rows={6} columns={9} />
                         ) : applications.length === 0 ? (
                             <div className="text-center py-20 text-muted-foreground">
                                 No applications submitted yet.

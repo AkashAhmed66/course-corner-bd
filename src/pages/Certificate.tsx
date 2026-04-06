@@ -6,10 +6,12 @@ import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { AppSidebar } from '@/components/AppSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { courseService } from '@/services/courseService';
 import { CourseDetail } from '@/types/course';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const Certificate = () => {
   const { courseId } = useParams();
@@ -45,8 +47,28 @@ const Certificate = () => {
   if (loading) {
     return (
       <SidebarProvider>
-        <div className="flex min-h-screen flex-col items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="min-h-screen flex w-full">
+          <AppSidebar />
+          <div className="flex-1 flex flex-col">
+            <Header />
+            <main className="flex-1 bg-muted/50">
+              <div className="container py-16">
+                <div className="mx-auto max-w-4xl text-center space-y-8">
+                  <Skeleton className="h-20 w-20 rounded-full mx-auto" />
+                  <Skeleton className="h-10 w-72 mx-auto" />
+                  <Skeleton className="h-6 w-96 mx-auto" />
+                  <Card className="overflow-hidden border-2 border-primary/20 shadow-xl">
+                    <CardContent className="p-12 space-y-5">
+                      <Skeleton className="h-8 w-64 mx-auto" />
+                      <Skeleton className="h-5 w-80 mx-auto" />
+                      <Skeleton className="h-5 w-72 mx-auto" />
+                      <Skeleton className="h-5 w-56 mx-auto" />
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </main>
+          </div>
         </div>
       </SidebarProvider>
     );
@@ -55,15 +77,18 @@ const Certificate = () => {
   if (!course) {
     return (
       <SidebarProvider>
-        <div className="flex min-h-screen flex-col">
-          <Header />
-          <div className="flex-1 flex items-center justify-center flex-col gap-4">
-            <p className="text-xl">Certificate not found</p>
-            <Link to="/dashboard">
-              <Button>Return to Dashboard</Button>
-            </Link>
+        <div className="min-h-screen flex w-full">
+          <AppSidebar />
+          <div className="flex-1 flex flex-col">
+            <Header />
+            <div className="flex-1 flex items-center justify-center flex-col gap-4">
+              <p className="text-xl">Certificate not found</p>
+              <Link to="/dashboard">
+                <Button>Return to Dashboard</Button>
+              </Link>
+            </div>
+            <Footer />
           </div>
-          <Footer />
         </div>
       </SidebarProvider>
     );
@@ -82,27 +107,29 @@ const Certificate = () => {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen flex-col w-full">
-        <Header />
+      <div className="min-h-screen flex w-full">
+        <AppSidebar />
+        <div className="flex-1 flex flex-col">
+          <Header />
 
-        <main className="flex-1 bg-muted/50">
-          <div className="container py-16">
-            <div className="mx-auto max-w-4xl text-center">
-              <div className="mb-8 flex justify-center">
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-accent to-primary">
-                  <Award className="h-10 w-10 text-white" />
+          <main className="flex-1 bg-muted/50">
+            <div className="container py-16">
+              <div className="mx-auto max-w-4xl text-center">
+                <div className="mb-8 flex justify-center">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-accent to-primary">
+                    <Award className="h-10 w-10 text-white" />
+                  </div>
                 </div>
-              </div>
 
-              <h1 className="mb-4 text-4xl font-bold">{t('congratulations')}</h1>
-              <p className="mb-12 text-xl text-muted-foreground">
-                {t('completedCourse')}: <strong>{course.title}</strong>
-              </p>
+                <h1 className="mb-4 text-4xl font-bold">{t('congratulations')}</h1>
+                <p className="mb-12 text-xl text-muted-foreground">
+                  {t('completedCourse')}: <strong>{course.title}</strong>
+                </p>
 
-              {/* Certificate Card */}
-              <Card className="overflow-hidden border-2 border-primary/20 shadow-xl">
-                <CardContent className="p-0">
-                  <div className="relative bg-gradient-to-br from-background to-muted p-12">
+                {/* Certificate Card */}
+                <Card className="overflow-hidden border-2 border-primary/20 shadow-xl">
+                  <CardContent className="p-0">
+                    <div className="relative bg-gradient-to-br from-background to-muted p-12">
                     {/* Decorative Border */}
                     <div className="absolute inset-4 border-2 border-dashed border-primary/20" />
 
@@ -143,26 +170,27 @@ const Certificate = () => {
                         </p>
                       </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
+                    </div>
+                  </CardContent>
+                </Card>
 
-              <div className="mt-8 flex flex-wrap justify-center gap-4">
-                <Button size="lg" onClick={handleDownload}>
-                  <Download className="mr-2 h-4 w-4" />
-                  {t('downloadCertificate')}
-                </Button>
-                <Link to="/dashboard">
-                  <Button size="lg" variant="outline">
-                    Back to Dashboard
+                <div className="mt-8 flex flex-wrap justify-center gap-4">
+                  <Button size="lg" onClick={handleDownload}>
+                    <Download className="mr-2 h-4 w-4" />
+                    {t('downloadCertificate')}
                   </Button>
-                </Link>
+                  <Link to="/dashboard">
+                    <Button size="lg" variant="outline">
+                      Back to Dashboard
+                    </Button>
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
-        </main>
+          </main>
 
-        <Footer />
+          <Footer />
+        </div>
       </div>
     </SidebarProvider>
   );

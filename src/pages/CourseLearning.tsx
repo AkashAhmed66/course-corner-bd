@@ -1,28 +1,29 @@
 import { useEffect, useState, useMemo } from 'react';
-import { useParams, useNavigate, Navigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, CheckCircle2, Lock, PlayCircle, FileText, HelpCircle, Menu } from 'lucide-react';
+import { useParams, useNavigate, Navigate, useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, CheckCircle2, PlayCircle, FileText, HelpCircle } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { AppSidebar } from '@/components/AppSidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { courseService } from '@/services/courseService';
 import { progressService } from '@/services/progressService';
 import { CourseDetail, Lesson } from '@/types/course';
 import { Loader2 } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Quiz } from '@/components/Quiz';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const CourseLearning = () => {
   const { courseId } = useParams();
   const { isAuthenticated } = useAuth();
-  const { t } = useLanguage();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
+  const isPreviewMode = searchParams.get('preview') === '1' || searchParams.get('mode') === 'preview';
 
   const [course, setCourse] = useState<CourseDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -30,21 +31,17 @@ const CourseLearning = () => {
   const [completedLessonIds, setCompletedLessonIds] = useState<number[]>([]);
   const [progressPercentage, setProgressPercentage] = useState<number>(0);
 
-  // Flatten lessons for easy navigation
   const allLessons = useMemo(() => {
     if (!course?.sections) return [];
-    return course.sections.flatMap(section => section.lessons || []);
+    return course.sections.flatMap((section) => section.lessons || []);
   }, [course]);
 
   const currentLessonIndex = useMemo(() => {
-    return allLessons.findIndex(l => l.id === currentLessonId);
+    return allLessons.findIndex((lesson) => lesson.id === currentLessonId);
   }, [allLessons, currentLessonId]);
 
   const currentLesson = allLessons[currentLessonIndex];
-
-  const progress = useMemo(() => {
-    return progressPercentage;
-  }, [progressPercentage]);
+  const progress = useMemo(() => progressPercentage, [progressPercentage]);
 
   useEffect(() => {
     const fetchCourse = async () => {
@@ -54,25 +51,25 @@ const CourseLearning = () => {
         const data = await courseService.getCourseById(courseId);
         setCourse(data);
 
-        // Set initial lesson if not set
         if (data.sections?.length > 0 && data.sections[0].lessons?.length > 0) {
           setCurrentLessonId(data.sections[0].lessons[0].id);
         }
 
-        // Fetch actual progress from backend
-        try {
-          const progressData = await progressService.getCourseProgress(courseId);
-          setCompletedLessonIds(progressData.completed_lesson_ids || []);
-          setProgressPercentage(progressData.progress_percentage || 0);
-        } catch (progError) {
-          console.error("Failed to fetch progress tracking", progError);
+        if (!isPreviewMode) {
+          try {
+            const progressData = await progressService.getCourseProgress(courseId);
+            setCompletedLessonIds(progressData.completed_lesson_ids || []);
+            setProgressPercentage(progressData.progress_percentage || 0);
+          } catch (progError) {
+            console.error('Failed to fetch progress tracking', progError);
+          }
         }
       } catch (error) {
-        console.error("Failed to fetch course", error);
+        console.error('Failed to fetch course', error);
         toast({
-          title: "Error",
-          description: "Failed to load course content.",
-          variant: "destructive"
+          title: 'Error',
+          description: 'Failed to load course content.',
+          variant: 'destructive',
         });
       } finally {
         setLoading(false);
@@ -82,7 +79,7 @@ const CourseLearning = () => {
     if (isAuthenticated) {
       fetchCourse();
     }
-  }, [courseId, isAuthenticated]);
+  }, [courseId, isAuthenticated, isPreviewMode, toast]);
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
@@ -91,8 +88,26 @@ const CourseLearning = () => {
   if (loading) {
     return (
       <SidebarProvider>
-        <div className="min-h-screen flex w-full items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="min-h-screen flex w-full">
+          <div className="hidden lg:flex flex-col w-80 border-r bg-muted/10 h-screen sticky top-0 overflow-y-auto p-4 gap-4">
+            <Skeleton className="h-9 w-32" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-2 w-full" />
+            {Array.from({ length: 6 }).map((_, index) => (
+              <Skeleton key={index} className="h-10 w-full" />
+            ))}
+          </div>
+          <div className="flex-1 flex flex-col min-w-0">
+            <Header />
+            <main className="flex-1 p-6 md:p-8 max-w-4xl mx-auto w-full space-y-6">
+              <Skeleton className="h-8 w-2/3" />
+              <Skeleton className="h-[420px] w-full rounded-lg" />
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-10 w-28" />
+                <Skeleton className="h-10 w-28" />
+              </div>
+            </main>
+          </div>
         </div>
       </SidebarProvider>
     );
@@ -102,24 +117,46 @@ const CourseLearning = () => {
     return <Navigate to="/dashboard" />;
   }
 
-  // Navigation handlers
+  const getLessonVideoUrl = (lesson: Lesson) => lesson.video_url || lesson.video_file_url || null;
+
+  const getEffectiveType = (lesson: Lesson): 'article' | 'resource' | 'quiz' => {
+    return lesson.type === 'video' ? 'resource' : (lesson.type as 'article' | 'resource' | 'quiz');
+  };
+
+  const getEffectiveResourceType = (lesson: Lesson): 'pdf' | 'pptx' | 'video_link' | 'video_file' | null => {
+    if (lesson.resource_type) return lesson.resource_type as 'pdf' | 'pptx' | 'video_link' | 'video_file';
+    if (lesson.video_file_url) return 'video_file';
+    if (lesson.video_url) return 'video_link';
+    if (lesson.pptx_file_url) return 'pptx';
+    if (lesson.pdf_file_url) return 'pdf';
+    return null;
+  };
+
+  const markLessonComplete = async (lessonId: number) => {
+    if (completedLessonIds.includes(lessonId)) return;
+
+    if (isPreviewMode) {
+      setCompletedLessonIds((previous) => [...previous, lessonId]);
+      return;
+    }
+
+    try {
+      const response = await progressService.completeLesson(lessonId);
+      const newProgress = response.course_progress ?? response.progress_percentage;
+      if (newProgress !== undefined) {
+        setProgressPercentage(newProgress);
+      }
+      setCompletedLessonIds((previous) => [...previous, lessonId]);
+    } catch (error) {
+      console.error('Failed to mark lesson as complete', error);
+    }
+  };
+
   const handleNextLesson = async () => {
     if (currentLessonIndex < allLessons.length - 1) {
       const nextLesson = allLessons[currentLessonIndex + 1];
-
-      // Mark current as complete via API
-      if (currentLesson && !completedLessonIds.includes(currentLesson.id)) {
-        try {
-          const response = await progressService.completeLesson(currentLesson.id);
-          // Update both possible keys coming from API
-          const newProgress = response.course_progress ?? response.progress_percentage;
-          if (newProgress !== undefined) {
-            setProgressPercentage(newProgress);
-          }
-          setCompletedLessonIds(prev => [...prev, currentLesson.id]);
-        } catch (error) {
-          console.error("Failed to mark lesson as complete", error);
-        }
+      if (currentLesson) {
+        await markLessonComplete(currentLesson.id);
       }
       setCurrentLessonId(nextLesson.id);
     }
@@ -137,44 +174,71 @@ const CourseLearning = () => {
   };
 
   const handleCompleteCourse = async () => {
-    if (currentLesson && !completedLessonIds.includes(currentLesson.id)) {
-      try {
-        const response = await progressService.completeLesson(currentLesson.id);
-        const newProgress = response.course_progress ?? response.progress_percentage;
-        if (newProgress !== undefined) {
-          setProgressPercentage(newProgress);
-        }
-        setCompletedLessonIds(prev => [...prev, currentLesson.id]);
-      } catch (error) {
-        console.error("Failed to mark final lesson as complete", error);
-      }
+    if (currentLesson) {
+      await markLessonComplete(currentLesson.id);
     }
+
+    if (isPreviewMode) {
+      return;
+    }
+
     navigate(`/certificate/${courseId}`);
   };
 
   const isFirstLesson = currentLessonIndex === 0;
   const isLastLesson = currentLessonIndex === allLessons.length - 1;
 
-  // Render content based on type
+  const renderFilePreview = (url: string, type: 'pdf' | 'pptx' | 'file', label: string) => {
+    if (!url) return null;
+
+    if (type === 'pdf') {
+      return <iframe src={url} className="h-[540px] w-full rounded-lg border bg-white" title={label} />;
+    }
+
+    if (type === 'pptx') {
+      return (
+        <iframe
+          src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`}
+          className="h-[540px] w-full rounded-lg border bg-white"
+          title={label}
+        />
+      );
+    }
+
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center rounded-md border px-4 py-2 text-sm font-medium text-primary hover:bg-primary/5"
+      >
+        Open file
+      </a>
+    );
+  };
+
   const renderContent = (lesson: Lesson) => {
-    switch (lesson.type) {
-      case 'video':
+    const effectiveType = getEffectiveType(lesson);
+
+    switch (effectiveType) {
+      case 'resource': {
+        const videoUrl = getLessonVideoUrl(lesson);
+        const resourceType = getEffectiveResourceType(lesson);
+
         return (
           <div className="space-y-4">
-            {lesson.video_url ? (
+            {(resourceType === 'video_link' || resourceType === 'video_file') && videoUrl ? (
               <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
-                {/* Note: This is a placeholder for video handling based on URL type (YouTube vs mp4) */}
-                {/* Simplification: using simple video tag or iframe if youtube */}
-                {lesson.video_url.includes('youtube') || lesson.video_url.includes('youtu.be') ? (
+                {videoUrl.includes('youtube') || videoUrl.includes('youtu.be') ? (
                   <iframe
-                    src={lesson.video_url.replace('watch?v=', 'embed/')}
-                    className="w-full h-full"
+                    src={videoUrl.replace('watch?v=', 'embed/')}
+                    className="h-full w-full"
                     allowFullScreen
                     title={lesson.title}
                   />
                 ) : (
                   <video controls className="h-full w-full">
-                    <source src={lesson.video_url} />
+                    <source src={videoUrl} />
                     Your browser does not support the video tag.
                   </video>
                 )}
@@ -184,13 +248,54 @@ const CourseLearning = () => {
                 <p className="text-muted-foreground">Video content unavailable</p>
               </div>
             )}
-            <div className="prose max-w-none">
-              <h3 className="text-xl font-semibold">About this lesson</h3>
-              <div dangerouslySetInnerHTML={{ __html: lesson.content }} />
-            </div>
+
+            {(resourceType === 'pdf' || resourceType === 'pptx' || lesson.attachment_file_url) && (
+              <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
+                <h3 className="text-lg font-semibold">Lesson Resources</h3>
+                {resourceType === 'pdf' && lesson.pdf_file_url && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">PDF</p>
+                    {renderFilePreview(lesson.pdf_file_url, 'pdf', `${lesson.title}-pdf`)}
+                  </div>
+                )}
+                {resourceType === 'pptx' && lesson.pptx_file_url && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">PPTX</p>
+                    {renderFilePreview(lesson.pptx_file_url, 'pptx', `${lesson.title}-pptx`)}
+                  </div>
+                )}
+                {lesson.attachment_file_url && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">Attachment</p>
+                    {renderFilePreview(lesson.attachment_file_url, 'file', `${lesson.title}-attachment`)}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         );
+      }
       case 'quiz':
+        if (lesson.quiz_questions && lesson.quiz_questions.length > 0) {
+          return (
+            <Quiz
+              questions={lesson.quiz_questions}
+              onComplete={async (passed) => {
+                toast({
+                  title: passed ? 'Quiz Passed!' : 'Quiz Failed',
+                  description: passed
+                    ? 'You have completed the quiz successfully.'
+                    : 'Try again to unlock the next lesson.',
+                });
+
+                if (passed) {
+                  await markLessonComplete(lesson.id);
+                }
+              }}
+            />
+          );
+        }
+
         return (
           <Card>
             <CardHeader>
@@ -200,13 +305,13 @@ const CourseLearning = () => {
               <div className="py-8 text-center space-y-4">
                 <HelpCircle className="h-12 w-12 mx-auto text-muted-foreground" />
                 <p>{lesson.content}</p>
-                <p className="text-sm text-muted-foreground">Quiz questions are not yet available in this demo.</p>
-                <Button onClick={() => {
-                  toast({ title: "Quiz Passed!", description: "You've successfully completed this quiz (simulated)." });
-                  if (!completedLessonIds.includes(lesson.id)) {
-                    setCompletedLessonIds([...completedLessonIds, lesson.id]);
-                  }
-                }}>
+                <p className="text-sm text-muted-foreground">Quiz questions are not configured for this lesson yet.</p>
+                <Button
+                  onClick={async () => {
+                    toast({ title: 'Quiz Passed!', description: 'You have completed this quiz.' });
+                    await markLessonComplete(lesson.id);
+                  }}
+                >
                   Simulate Pass Quiz
                 </Button>
               </div>
@@ -227,15 +332,17 @@ const CourseLearning = () => {
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full">
-        {/* We can reuse AppSidebar or make a custom one for course context */}
-        {/* Using a custom sidebar approach for learning view might be better, or just putting the list on left */}
-
         <div className="hidden lg:flex flex-col w-80 border-r bg-muted/10 h-screen sticky top-0 overflow-y-auto">
           <div className="p-4 border-b">
             <Button variant="ghost" size="sm" className="mb-2" onClick={() => navigate('/dashboard')}>
               <ChevronLeft className="mr-2 h-4 w-4" />
               Back to Dashboard
             </Button>
+            {isPreviewMode && (
+              <div className="mb-3 rounded-md border border-dashed bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                Preview mode: progress is not saved.
+              </div>
+            )}
             <h2 className="font-semibold line-clamp-2">{course.title}</h2>
             <div className="mt-4 flex items-center gap-2 text-sm">
               <Progress value={progress} className="flex-1 h-2" />
@@ -243,7 +350,12 @@ const CourseLearning = () => {
             </div>
           </div>
 
-          <Accordion type="single" collapsible defaultValue={course.sections?.[0]?.id ? `section-${course.sections[0].id}` : undefined} className="w-full">
+          <Accordion
+            type="single"
+            collapsible
+            defaultValue={course.sections?.[0]?.id ? `section-${course.sections[0].id}` : undefined}
+            className="w-full"
+          >
             {course.sections?.map((section, idx) => (
               <AccordionItem key={section.id} value={`section-${section.id}`} className="border-b">
                 <AccordionTrigger className="px-4 py-3 hover:bg-muted/50 hover:no-underline font-medium text-sm">
@@ -257,16 +369,17 @@ const CourseLearning = () => {
                       <button
                         key={lesson.id}
                         onClick={() => handleLessonSelect(lesson.id)}
-                        className={`w-full text-left px-4 py-3 text-sm flex items-start gap-3 transition-colors ${isActive ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50'
-                          }`}
+                        className={`w-full text-left px-4 py-3 text-sm flex items-start gap-3 transition-colors ${isActive ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50'}`}
                       >
                         <div className="mt-0.5">
                           {isCompleted ? (
                             <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          ) : getEffectiveType(lesson) === 'resource' ? (
+                            <PlayCircle className="h-4 w-4 text-muted-foreground" />
+                          ) : getEffectiveType(lesson) === 'quiz' ? (
+                            <HelpCircle className="h-4 w-4 text-muted-foreground" />
                           ) : (
-                            lesson.type === 'video' ? <PlayCircle className="h-4 w-4 text-muted-foreground" /> :
-                              lesson.type === 'quiz' ? <HelpCircle className="h-4 w-4 text-muted-foreground" /> :
-                                <FileText className="h-4 w-4 text-muted-foreground" />
+                            <FileText className="h-4 w-4 text-muted-foreground" />
                           )}
                         </div>
                         <span className="line-clamp-2">{lesson.title}</span>
@@ -282,35 +395,27 @@ const CourseLearning = () => {
         <div className="flex-1 flex flex-col min-w-0">
           <Header />
           <main className="flex-1 p-6 md:p-8 max-w-4xl mx-auto w-full">
-            {/* Mobile Sidebar Trigger - could verify if Header has it or add local one */}
-
             {currentLesson ? (
               <div className="space-y-6">
                 <div className="flex items-center justify-between lg:hidden mb-4">
                   <h1 className="text-xl font-bold truncate">{currentLesson.title}</h1>
-                  <Badge variant="outline">{currentLesson.type}</Badge>
+                  <Badge variant="outline">{getEffectiveType(currentLesson)}</Badge>
                 </div>
 
                 <div className="hidden lg:flex items-center justify-between mb-6">
                   <h1 className="text-2xl font-bold">{currentLesson.title}</h1>
                   <div className="flex items-center gap-2">
-                    <Badge variant="secondary">{currentLesson.type}</Badge>
+                    <Badge variant="secondary">{getEffectiveType(currentLesson)}</Badge>
                     <span className="text-sm text-muted-foreground">{currentLesson.duration} min</span>
                   </div>
                 </div>
 
                 <Card className="border-none shadow-none bg-background">
-                  <CardContent className="p-0">
-                    {renderContent(currentLesson)}
-                  </CardContent>
+                  <CardContent className="p-0">{renderContent(currentLesson)}</CardContent>
                 </Card>
 
                 <div className="flex items-center justify-between border-t pt-8 mt-8">
-                  <Button
-                    variant="outline"
-                    onClick={handlePreviousLesson}
-                    disabled={isFirstLesson}
-                  >
+                  <Button variant="outline" onClick={handlePreviousLesson} disabled={isFirstLesson}>
                     <ChevronLeft className="mr-2 h-4 w-4" />
                     Previous
                   </Button>

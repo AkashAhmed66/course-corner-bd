@@ -10,8 +10,10 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { courseService } from '@/services/courseService';
 import { Course } from '@/types/course';
 import { enrollmentService } from '@/services/enrollmentService';
+import { favoriteService } from '@/services/favoriteService';
 
-import { Loader2 } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { CourseGridSkeleton } from '@/components/loading/PageSkeletons';
 
 const Dashboard = () => {
   const { isAuthenticated } = useAuth();
@@ -33,6 +35,13 @@ const Dashboard = () => {
         const coursesResponse = await courseService.getAllCourses();
         const allFetchedCourses = coursesResponse.data || [];
 
+        const favoriteCourses = await favoriteService.getFavorites();
+        const favoriteCourseIds = new Set(favoriteCourses.map((course) => course.id));
+        const allCoursesWithFavorites = allFetchedCourses.map((course) => ({
+          ...course,
+          is_favorited: favoriteCourseIds.has(course.id),
+        }));
+
         // 2. Fetch real enrollments from your API
         const enrollments = await enrollmentService.getMyEnrollments();
 
@@ -44,7 +53,7 @@ const Dashboard = () => {
         // Store both list correctly
         // We'll use courses state to hold ALL courses so Discovery works
         // But we filter enrolled list for the tabs
-        setCourses(allFetchedCourses);
+        setCourses(allCoursesWithFavorites);
 
         // Map IDs for the existing filter logic in your dashboard
         setEnrolledCourseIds(enrollments.map(e => e.course_id));
@@ -85,8 +94,21 @@ const Dashboard = () => {
   if (loading) {
     return (
       <SidebarProvider>
-        <div className="min-h-screen flex w-full items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="min-h-screen flex w-full">
+          <AppSidebar />
+          <div className="flex-1 flex flex-col">
+            <Header />
+            <main className="flex-1 p-6">
+              <div className="max-w-7xl mx-auto space-y-8">
+                <div className="space-y-3">
+                  <Skeleton className="h-8 w-72" />
+                  <Skeleton className="h-4 w-80" />
+                </div>
+                <Skeleton className="h-10 w-full max-w-xl" />
+                <CourseGridSkeleton count={6} />
+              </div>
+            </main>
+          </div>
         </div>
       </SidebarProvider>
     );
@@ -146,6 +168,11 @@ const Dashboard = () => {
                       <CourseCard key={course.id} course={course} />
                     ))}
                   </div>
+                  {inProgressCoursesList.length === 0 && (
+                    <p className="py-8 text-center text-muted-foreground">
+                      No courses in progress right now.
+                    </p>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="completed" className="space-y-4">
@@ -155,6 +182,11 @@ const Dashboard = () => {
                       <CourseCard key={course.id} course={course} />
                     ))}
                   </div>
+                  {completedCoursesList.length === 0 && (
+                    <p className="py-8 text-center text-muted-foreground">
+                      You have not completed any courses yet.
+                    </p>
+                  )}
                 </TabsContent>
               </Tabs>
 
@@ -165,6 +197,11 @@ const Dashboard = () => {
                     <CourseCard key={course.id} course={course} />
                   ))}
                 </div>
+                {discoverCoursesList.length === 0 && (
+                  <p className="py-8 text-center text-muted-foreground">
+                    No new courses available to discover right now.
+                  </p>
+                )}
               </div>
             </div>
           </main>

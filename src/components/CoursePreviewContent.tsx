@@ -12,6 +12,8 @@ interface CoursePreviewContentProps {
 export const CoursePreviewContent = ({ course }: CoursePreviewContentProps) => {
     const { t } = useLanguage();
 
+    const getEffectiveType = (type: string) => (type === 'video' ? 'resource' : type);
+
     const formatDuration = (minutes: number) => {
         const hours = Math.floor(minutes / 60);
         const mins = minutes % 60;
@@ -109,13 +111,13 @@ export const CoursePreviewContent = ({ course }: CoursePreviewContentProps) => {
                                         {section.lessons?.map((lesson) => (
                                             <div key={lesson.id} className="flex items-center justify-between rounded-md p-2.5 transition-colors hover:bg-muted/60">
                                                 <div className="flex items-center gap-3">
-                                                    {lesson.type === 'video' ? <PlayCircle className="h-4 w-4 text-blue-500" /> :
-                                                        lesson.type === 'quiz' ? <HelpCircle className="h-4 w-4 text-orange-500" /> :
+                                                    {getEffectiveType(lesson.type) === 'resource' ? <PlayCircle className="h-4 w-4 text-blue-500" /> :
+                                                        getEffectiveType(lesson.type) === 'quiz' ? <HelpCircle className="h-4 w-4 text-orange-500" /> :
                                                             <FileText className="h-4 w-4 text-green-500" />}
                                                     <span className="text-sm font-medium text-foreground/80">{lesson.title}</span>
                                                 </div>
                                                 <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded uppercase">
-                                                    {lesson.type} • {formatDuration(lesson.duration)}
+                                                    {getEffectiveType(lesson.type)} • {formatDuration(lesson.duration)}
                                                 </span>
                                             </div>
                                         ))}

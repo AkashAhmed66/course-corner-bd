@@ -5,13 +5,14 @@ import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress as ProgressBar } from '@/components/ui/progress';
-import { TrendingUp, BookOpen, Loader2 } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { courseService } from '@/services/courseService';
 import { progressService, UserProgress } from '@/services/progressService';
 import { Course } from '@/types/course';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface CourseProgress extends Course {
   progress: number;
@@ -64,8 +65,33 @@ const Progress = () => {
   if (loading) {
     return (
       <SidebarProvider>
-        <div className="min-h-screen flex w-full items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="min-h-screen flex w-full">
+          <AppSidebar />
+          <div className="flex-1 flex flex-col">
+            <Header />
+            <main className="flex-1 p-6">
+              <div className="max-w-6xl mx-auto space-y-6">
+                <div className="space-y-3">
+                  <Skeleton className="h-8 w-44" />
+                  <Skeleton className="h-4 w-72" />
+                </div>
+                <div className="space-y-4">
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <Card key={index}>
+                      <CardHeader>
+                        <Skeleton className="h-6 w-64" />
+                        <Skeleton className="h-4 w-32" />
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            </main>
+          </div>
         </div>
       </SidebarProvider>
     );
@@ -117,6 +143,13 @@ const Progress = () => {
                     </CardContent>
                   </Card>
                 ))}
+                {progressData.length === 0 && (
+                  <Card>
+                    <CardContent className="py-12 text-center">
+                      <p className="text-muted-foreground">No progress data available yet. Enroll in a course to start learning.</p>
+                    </CardContent>
+                  </Card>
+                )}
               </div>
             </div>
           </main>

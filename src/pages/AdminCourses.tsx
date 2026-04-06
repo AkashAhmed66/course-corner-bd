@@ -9,6 +9,7 @@ import { adminCourseService } from '@/services/adminCourseService';
 import { Course } from '@/types/course';
 import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
+import { TableSkeleton } from '@/components/loading/PageSkeletons';
 
 const statusColor: Record<string, string> = {
     pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -76,7 +77,7 @@ const AdminCourses = () => {
                         </div>
 
                         {loading ? (
-                            <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+                            <TableSkeleton rows={6} columns={6} />
                         ) : courses.length === 0 ? (
                             <div className="text-center py-20 text-muted-foreground bg-white rounded-2xl border border-dashed">No courses to review.</div>
                         ) : (

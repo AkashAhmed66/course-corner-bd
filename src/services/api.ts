@@ -28,15 +28,21 @@ class ApiService {
     this.axiosInstance = axios.create({
       baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api",
       timeout: 10000,
-      headers: {
-        "Content-Type": "application/json",
-      },
     });
 
     // Request interceptor - add token to headers
     this.axiosInstance.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
         const token = this.getToken();
+
+        // Let the browser set the multipart boundary for FormData payloads.
+        if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+          if (typeof (config.headers as any)?.set === "function") {
+            (config.headers as any).set("Content-Type", undefined);
+          } else {
+            delete (config.headers as any)["Content-Type"];
+          }
+        }
 
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;

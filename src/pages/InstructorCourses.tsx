@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Edit, Trash2, Library, LayoutList, Send, Eye, Loader2 } from 'lucide-react';
+import { Edit, Trash2, Library, LayoutList, Send, Eye } from 'lucide-react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
@@ -68,10 +68,11 @@ export default function InstructorCourses() {
         description: '',
         what_you_will_learn: '',
         requirements: '',
-        thumbnail: '',
         price: '0',
         level: 'beginner'
     });
+    const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+    const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
     // 1. Add these states
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [courseToDelete, setCourseToDelete] = useState<Course | null>(null);
@@ -108,10 +109,11 @@ export default function InstructorCourses() {
             description: course.description || '',
             what_you_will_learn: course.what_you_will_learn || '',
             requirements: course.requirements || '',
-            thumbnail: course.thumbnail || '',
             price: String(course.price || 0),
             level: (course.level as any) || 'beginner'
         });
+        setThumbnailFile(null);
+        setThumbnailPreview(course.thumbnail || null);
         setIsDialogOpen(true);
     };
 
@@ -149,16 +151,30 @@ export default function InstructorCourses() {
         try {
             if (editingCourse) {
                 // EDIT MODE
-                await instructorCourseService.update(editingCourse.id, formData);
+                await instructorCourseService.update(editingCourse.id, {
+                    ...formData,
+                    thumbnail: thumbnailFile,
+                });
                 toast({ title: 'Success', description: 'Course updated successfully!' });
             } else {
                 // CREATE MODE
-                await instructorCourseService.create(formData);
+                if (!thumbnailFile) {
+                    toast({ title: 'Validation', description: 'Thumbnail image is required', variant: 'destructive' });
+                    setIsSubmitting(false);
+                    return;
+                }
+
+                await instructorCourseService.create({
+                    ...formData,
+                    thumbnail: thumbnailFile,
+                });
                 toast({ title: 'Success', description: 'Course created successfully!' });
             }
             setIsDialogOpen(false);
             setEditingCourse(null);
-            setFormData({ title: '', category_id: '', description: '', what_you_will_learn: '', requirements: '', thumbnail: '', price: '0', level: 'beginner' });
+            setFormData({ title: '', category_id: '', description: '', what_you_will_learn: '', requirements: '', price: '0', level: 'beginner' });
+            setThumbnailFile(null);
+            setThumbnailPreview(null);
             fetchCourses(); // Refresh the list
         } catch (error: any) {
             toast({ title: 'Error', description: error.message || 'Failed to save course', variant: 'destructive' });
@@ -190,7 +206,9 @@ export default function InstructorCourses() {
                                     <DialogTrigger asChild>
                                         <Button onClick={() => {
                                             setEditingCourse(null);
-                                            setFormData({ title: '', category_id: '', description: '', what_you_will_learn: '', requirements: '', thumbnail: '', price: '0', level: 'beginner' });
+                                            setFormData({ title: '', category_id: '', description: '', what_you_will_learn: '', requirements: '', price: '0', level: 'beginner' });
+                                            setThumbnailFile(null);
+                                            setThumbnailPreview(null);
                                             setIsDialogOpen(true);
                                         }}>
                                             + Create New Course
@@ -226,8 +244,26 @@ export default function InstructorCourses() {
                                                 <Textarea id="description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder="What is this course about?" />
                                             </div>
                                             <div className="grid gap-2">
-                                                <Label htmlFor="thumbnail">Thumbnail URL</Label>
-                                                <Input id="thumbnail" value={formData.thumbnail} onChange={(e) => setFormData({ ...formData, thumbnail: e.target.value })} placeholder="https://example.com/thumbnail.jpg" />
+                                                <Label htmlFor="thumbnail">Thumbnail Image {editingCourse ? '' : '*'}</Label>
+                                                <Input
+                                                    id="thumbnail"
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={(e) => {
+                                                        const file = e.target.files?.[0] || null;
+                                                        setThumbnailFile(file);
+                                                        if (file) {
+                                                            setThumbnailPreview(URL.createObjectURL(file));
+                                                        }
+                                                    }}
+                                                />
+                                                {thumbnailPreview && (
+                                                    <img
+                                                        src={thumbnailPreview}
+                                                        alt="Thumbnail preview"
+                                                        className="h-24 w-40 rounded-md border object-cover"
+                                                    />
+                                                )}
                                             </div>
                                             <div className="grid gap-2">
                                                 <Label htmlFor="learn">What You Will Learn</Label>
