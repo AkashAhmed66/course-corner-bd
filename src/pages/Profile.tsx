@@ -15,6 +15,11 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { profileService } from '@/services/profileService';
 
+const normalizeAvatarSrc = (src: string | null | undefined) => {
+  if (!src) return null;
+  return src.replace('/storage//storage/', '/storage/').replace('/storage/storage/', '/storage/');
+};
+
 const Profile = () => {
   const navigate = useNavigate();
   const { isAuthenticated, user, refreshProfile } = useAuth();
@@ -42,7 +47,7 @@ const Profile = () => {
       return URL.createObjectURL(avatarFile);
     }
 
-    return user?.avatar_url || user?.avatar || null;
+    return normalizeAvatarSrc(user?.avatar_url || user?.avatar);
   }, [avatarFile, user?.avatar_url, user?.avatar]);
 
   useEffect(() => {

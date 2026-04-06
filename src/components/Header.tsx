@@ -2,6 +2,7 @@ import { Link, useNavigate, useLocation  } from 'react-router-dom';
 import { Globe } from 'lucide-react';
 import logo from '@/assets/logo.png';
 import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +12,11 @@ import {
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
+
+const normalizeAvatarSrc = (src?: string | null) => {
+  if (!src) return undefined;
+  return src.replace('/storage//storage/', '/storage/').replace('/storage/storage/', '/storage/');
+};
 
 export const Header = () => {
   const { language, setLanguage, t } = useLanguage();
@@ -80,7 +86,13 @@ export const Header = () => {
 
           {isAuthenticated ? (
             <Button variant="outline" onClick={() => navigate('/profile')}>
-              {user?.name}
+              <span className="flex items-center gap-2">
+                <Avatar className="h-7 w-7">
+                  <AvatarImage src={normalizeAvatarSrc(user?.avatar_url || user?.avatar)} alt={user?.name || 'Profile'} />
+                  <AvatarFallback>{user?.name?.charAt(0)?.toUpperCase() || 'U'}</AvatarFallback>
+                </Avatar>
+                <span>{user?.name}</span>
+              </span>
             </Button>
           ) : (
             <>

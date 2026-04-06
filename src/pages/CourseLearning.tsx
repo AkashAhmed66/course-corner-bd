@@ -124,6 +124,36 @@ const CourseLearning = () => {
 
   const getLessonVideoUrl = (lesson: Lesson) => lesson.video_url || lesson.video_file_url || null;
 
+  const toYouTubeEmbedUrl = (rawUrl: string) => {
+    try {
+      const parsed = new URL(rawUrl);
+      const host = parsed.hostname.toLowerCase().replace('www.', '');
+
+      let videoId = '';
+      if (host === 'youtu.be') {
+        videoId = parsed.pathname.slice(1);
+      } else if (host.includes('youtube.com')) {
+        if (parsed.pathname.startsWith('/watch')) {
+          videoId = parsed.searchParams.get('v') || '';
+        } else if (parsed.pathname.startsWith('/shorts/')) {
+          videoId = parsed.pathname.split('/')[2] || '';
+        } else if (parsed.pathname.startsWith('/embed/')) {
+          videoId = parsed.pathname.split('/')[2] || '';
+        }
+      }
+
+      if (!videoId) return rawUrl;
+
+      const startParam = parsed.searchParams.get('t') || parsed.searchParams.get('start');
+      const start = startParam ? Number(String(startParam).replace(/[^\d]/g, '')) : 0;
+      const startQuery = start > 0 ? `?start=${start}` : '';
+
+      return `https://www.youtube.com/embed/${videoId}${startQuery}`;
+    } catch {
+      return rawUrl;
+    }
+  };
+
   const getEffectiveType = (lesson: Lesson): 'article' | 'resource' | 'quiz' => {
     return lesson.type === 'video' ? 'resource' : (lesson.type as 'article' | 'resource' | 'quiz');
   };
@@ -241,8 +271,9 @@ const CourseLearning = () => {
               <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
                 {videoUrl.includes('youtube') || videoUrl.includes('youtu.be') ? (
                   <iframe
-                    src={videoUrl.replace('watch?v=', 'embed/')}
+                    src={toYouTubeEmbedUrl(videoUrl)}
                     className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowFullScreen
                     title={lesson.title}
                   />
