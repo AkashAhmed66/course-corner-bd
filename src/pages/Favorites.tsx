@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
@@ -18,25 +19,15 @@ const Favorites = () => {
   const { t } = useLanguage();
 
   const [favoriteCourses, setFavoriteCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: favoritesResponse, isPending: loading } = useQuery({
+    queryKey: ['favorites', 'me'],
+    queryFn: () => favoriteService.getFavorites(),
+    enabled: isAuthenticated,
+  });
 
   useEffect(() => {
-    const fetchCourses = async () => {
-      setLoading(true);
-      try {
-        const favorites = await favoriteService.getFavorites();
-        setFavoriteCourses(favorites);
-      } catch (error) {
-        console.error("Failed to fetch favorites", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (isAuthenticated) {
-      fetchCourses();
-    }
-  }, [isAuthenticated]);
+    setFavoriteCourses(favoritesResponse || []);
+  }, [favoritesResponse]);
 
   if (!isAuthenticated) {
     navigate('/login');

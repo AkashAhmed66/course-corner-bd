@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
@@ -10,6 +10,7 @@ import { Course } from '@/types/course';
 import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
 import { TableSkeleton } from '@/components/loading/PageSkeletons';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 const statusColor: Record<string, string> = {
     pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -20,27 +21,19 @@ const statusColor: Record<string, string> = {
 
 const AdminCourses = () => {
     const navigate = useNavigate();
-    const [courses, setCourses] = useState<Course[]>([]);
-    const [loading, setLoading] = useState(true);
+    const queryClient = useQueryClient();
     const [updatingId, setUpdatingId] = useState<number | null>(null);
 
-    const fetchPendingCourses = async () => {
-        setLoading(true);
-        try {
+    const {
+        data: courses = [],
+        isPending: loading,
+    } = useQuery<Course[]>({
+        queryKey: ['admin', 'pending-courses'],
+        queryFn: async () => {
             const response = await adminCourseService.getPendingCourses();
-            // Handle both { data: [...] } and directly [...]
-            const list = Array.isArray(response) ? response : (response as any).data ?? [];
-            setCourses(list);
-        } catch (err: any) {
-            toast.error(err?.message || 'Failed to load pending courses.');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchPendingCourses();
-    }, []);
+            return Array.isArray(response) ? response : (response as any).data ?? [];
+        },
+    });
 
     const handleAction = async (id: number, action: 'approve' | 'reject') => {
         setUpdatingId(id);
@@ -52,8 +45,7 @@ const AdminCourses = () => {
                 await adminCourseService.rejectCourse(id);
                 toast.success('Course rejected.');
             }
-            // Remove the course from the list after action
-            setCourses(prev => prev.filter(c => c.id !== id));
+            await queryClient.invalidateQueries({ queryKey: ['admin', 'pending-courses'] });
         } catch (err: any) {
             toast.error(err?.message || `Failed to ${action} course.`);
         } finally {

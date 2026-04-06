@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { DataTable } from '@/components/DataTable';
 import { DataFormDialog, FormField } from '@/components/DataFormDialog';
@@ -20,13 +20,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export function Permissions() {
   const { isAuthenticated } = useAuth();
-  const [permissions, setPermissions] = useState<PermissionData[]>([]);
-  const [columns, setColumns] = useState<Column[]>([]);
-  const [pagination, setPagination] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -35,39 +32,24 @@ export function Permissions() {
   const [permissionToDelete, setPermissionToDelete] = useState<PermissionData | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
   }
 
-  const fetchPermissions = async (page = 1, perPageValue = perPage) => {
-    setIsLoading(true);
-    try {
-      const response = await permissionService.getAll(page, perPageValue);
-      setPermissions(response.data);
-      setPagination(response.pagination);
-      
-      // Set columns from the response
-      if (response.columns) {
-        const displayColumns = response.columns.filter(
-          (col) => !['guard_name', 'updated_at'].includes(col.key)
-        );
-        setColumns(displayColumns);
-      }
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to fetch permissions',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const { data, isPending: isLoading } = useQuery({
+    queryKey: ['permissions', { page: currentPage, perPage }],
+    enabled: isAuthenticated,
+    queryFn: () => permissionService.getAll(currentPage, perPage),
+  });
 
-  useEffect(() => {
-    fetchPermissions(currentPage, perPage);
-  }, [currentPage, perPage]);
+  const permissions = data?.data || [];
+  const pagination = data?.pagination || null;
+  const columns: Column[] = useMemo(
+    () => (data?.columns || []).filter((col: Column) => !['guard_name', 'updated_at'].includes(col.key)),
+    [data?.columns]
+  );
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -103,7 +85,7 @@ export function Permissions() {
         title: 'Success',
         description: 'Permission deleted successfully',
       });
-      fetchPermissions(currentPage, perPage);
+      await queryClient.invalidateQueries({ queryKey: ['permissions'] });
       setDeleteDialogOpen(false);
       setPermissionToDelete(null);
     } catch (error: any) {
@@ -133,7 +115,7 @@ export function Permissions() {
           description: 'Permission created successfully',
         });
       }
-      fetchPermissions(currentPage, perPage);
+      await queryClient.invalidateQueries({ queryKey: ['permissions'] });
     } catch (error: any) {
       toast({
         title: 'Error',

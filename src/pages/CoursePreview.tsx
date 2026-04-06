@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader2, PlayCircle } from 'lucide-react';
+import { ArrowLeft, PlayCircle } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
@@ -16,8 +16,12 @@ const CoursePreview = () => {
     const { courseId } = useParams();
     const navigate = useNavigate();
     const { hasRole, user } = useAuth();
-    const [course, setCourse] = useState<CourseDetail | null>(null);
-    const [loading, setLoading] = useState(true);
+
+    const { data: course, isPending: loading } = useQuery<CourseDetail>({
+        queryKey: ['courses', 'detail', courseId],
+        enabled: !!courseId,
+        queryFn: () => courseService.getCourseById(courseId as string),
+    });
 
     // More robust admin check
     const isAdmin = hasRole('admin') ||
@@ -29,21 +33,6 @@ const CoursePreview = () => {
     const isSuperAdmin = hasRole('superadmin') ||
         hasRole('Super Admin') ||
         user?.roles?.some((r: any) => r.name.toLowerCase().includes('superadmin'));
-
-    useEffect(() => {
-        const fetchCourse = async () => {
-            if (!courseId) return;
-            try {
-                const data = await courseService.getCourseById(courseId);
-                setCourse(data);
-            } catch (err) {
-                console.error("Failed to load preview", err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchCourse();
-    }, [courseId]);
 
     if (loading) {
         return (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Header } from '@/components/Header';
 import { CourseCard } from '@/components/CourseCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -19,67 +20,44 @@ const Dashboard = () => {
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
 
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: dashboardData, isPending: loading } = useQuery({
+    queryKey: ['dashboard', 'me'],
+    enabled: isAuthenticated,
+    queryFn: async () => {
+      const [coursesResponse, favoriteCourses, enrollments] = await Promise.all([
+        courseService.getAllCourses(),
+        favoriteService.getFavorites(),
+        enrollmentService.getMyEnrollments(),
+      ]);
 
-  // Static enrollment data for demo - using IDs
-  const [enrolledCourseIds, setEnrolledCourseIds] = useState<number[]>([]);
-  const [inProgressCourseIds, setInProgressCourseIds] = useState<number[]>([]);
-  const [completedCourseIds, setCompletedCourseIds] = useState<number[]>([]);
+      const allFetchedCourses = coursesResponse.data || [];
+      const favoriteCourseIds = new Set(favoriteCourses.map((course) => course.id));
+      const courses = allFetchedCourses.map((course) => ({
+        ...course,
+        is_favorited: favoriteCourseIds.has(course.id),
+      }));
 
-  useEffect(() => {
-    const fetchDashboardData = async () => {
-      setLoading(true);
-      try {
-        // 1. Fetch all courses for the discovery section
-        const coursesResponse = await courseService.getAllCourses();
-        const allFetchedCourses = coursesResponse.data || [];
+      const enrolledCourseIds = enrollments.map((e) => e.course_id);
+      const inProgressCourseIds = enrollments.filter((e) => e.progress > 0 && e.progress < 100).map((e) => e.course_id);
+      const completedCourseIds = enrollments.filter((e) => e.progress === 100).map((e) => e.course_id);
 
-        const favoriteCourses = await favoriteService.getFavorites();
-        const favoriteCourseIds = new Set(favoriteCourses.map((course) => course.id));
-        const allCoursesWithFavorites = allFetchedCourses.map((course) => ({
-          ...course,
-          is_favorited: favoriteCourseIds.has(course.id),
-        }));
-
-        // 2. Fetch real enrollments from your API
-        const enrollments = await enrollmentService.getMyEnrollments();
-
-        // Extract the course objects from the enrollment records
-        const enrolledCourses = enrollments
-          .map(e => e.course)
-          .filter(Boolean) as Course[];
-
-        // Store both list correctly
-        // We'll use courses state to hold ALL courses so Discovery works
-        // But we filter enrolled list for the tabs
-        setCourses(allCoursesWithFavorites);
-
-        // Map IDs for the existing filter logic in your dashboard
-        setEnrolledCourseIds(enrollments.map(e => e.course_id));
-
-        // Filter progress correctly
-        const inProgress = enrollments.filter(e => e.progress > 0 && e.progress < 100).map(e => e.course_id);
-        const completed = enrollments.filter(e => e.progress === 100).map(e => e.course_id);
-
-        setInProgressCourseIds(inProgress);
-        setCompletedCourseIds(completed);
-
-      } catch (error) {
-        console.error("Failed to fetch dashboard data", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (isAuthenticated) {
-      fetchDashboardData();
-    }
-  }, [isAuthenticated]);
+      return {
+        courses,
+        enrolledCourseIds,
+        inProgressCourseIds,
+        completedCourseIds,
+      };
+    },
+  });
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
   }
+
+  const courses = dashboardData?.courses || [];
+  const enrolledCourseIds = dashboardData?.enrolledCourseIds || [];
+  const inProgressCourseIds = dashboardData?.inProgressCourseIds || [];
+  const completedCourseIds = dashboardData?.completedCourseIds || [];
 
   const enrolledCoursesList = courses.filter(c => enrolledCourseIds.includes(c.id));
   const inProgressCoursesList = courses.filter(c => inProgressCourseIds.includes(c.id));

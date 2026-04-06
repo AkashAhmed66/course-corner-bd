@@ -46,6 +46,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent } from '@/components/ui/card';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export default function InstructorSections() {
     const { isAuthenticated } = useAuth();
@@ -53,12 +54,9 @@ export default function InstructorSections() {
     const [searchParams] = useSearchParams();
     const urlCourseId = searchParams.get('courseId');
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
 
-    const [courses, setCourses] = useState<{ id: number; title: string }[]>([]);
-    const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
-    const [sections, setSections] = useState<Section[]>([]);
-    const [isLoading, setIsLoading] = useState(false);
-    const [isCoursesLoading, setIsCoursesLoading] = useState(true);
+    const [selectedCourseId, setSelectedCourseId] = useState<number | null>(urlCourseId ? parseInt(urlCourseId) : null);
 
     // Dialog state
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -75,53 +73,36 @@ export default function InstructorSections() {
         return <Navigate to="/login" />;
     }
 
-    // Load courses for the selector (public API — available to all)
     useEffect(() => {
-        const fetchCourses = async () => {
-            setIsCoursesLoading(true);
-            try {
-                const response = await courseService.getAllCourses(1);
-                const coursesList = response.data.map((c) => ({ id: c.id, title: c.title }));
-                setCourses(coursesList);
-                // If we have a courseId in the URL, select it automatically
-                if (urlCourseId) {
-                    const id = parseInt(urlCourseId);
-                    setSelectedCourseId(id);
-                    fetchSections(id);
-                }
-            } catch (error: any) {
-                toast({ title: 'Error', description: 'Failed to load courses', variant: 'destructive' });
-            } finally {
-                setIsCoursesLoading(false);
+        if (urlCourseId) {
+            const id = parseInt(urlCourseId);
+            if (!Number.isNaN(id)) {
+                setSelectedCourseId(id);
             }
-        };
-        fetchCourses();
+        }
     }, [urlCourseId]);
 
-    // Load sections when a course is selected
-    const fetchSections = async (courseId: number) => {
-        setIsLoading(true);
-        setSections([]);
-        try {
-            const data = await instructorSectionService.getAll(courseId);
-            // API may return { data: [...] } or directly [...]
-            const list = Array.isArray(data) ? data : (data as any).data ?? [];
-            setSections(list);
-        } catch (error: any) {
-            toast({
-                title: 'Error',
-                description: error.message || 'User does not have the right roles.',
-                variant: 'destructive',
-            });
-        } finally {
-            setIsLoading(false);
-        }
-    };
+    const { data: courses = [], isPending: isCoursesLoading } = useQuery<{ id: number; title: string }[]>({
+        queryKey: ['courses', 'list', 'selector'],
+        enabled: isAuthenticated,
+        queryFn: async () => {
+            const response = await courseService.getAllCourses(1);
+            return response.data.map((c) => ({ id: c.id, title: c.title }));
+        },
+    });
+
+    const { data: sections = [], isPending: isLoading } = useQuery<Section[]>({
+        queryKey: ['instructor', 'sections', selectedCourseId],
+        enabled: !!selectedCourseId,
+        queryFn: async () => {
+            const data = await instructorSectionService.getAll(selectedCourseId as number);
+            return Array.isArray(data) ? data : (data as any).data ?? [];
+        },
+    });
 
     const handleCourseChange = (value: string) => {
         const id = parseInt(value);
         setSelectedCourseId(id);
-        fetchSections(id);
     };
 
     const handleAdd = () => {
@@ -160,7 +141,7 @@ export default function InstructorSections() {
                 toast({ title: 'Success', description: 'Section created successfully' });
             }
             setDialogOpen(false);
-            fetchSections(selectedCourseId);
+            await queryClient.invalidateQueries({ queryKey: ['instructor', 'sections', selectedCourseId] });
         } catch (error: any) {
             toast({ title: 'Error', description: error.message || 'Failed to save section', variant: 'destructive' });
         } finally {
@@ -176,7 +157,7 @@ export default function InstructorSections() {
             toast({ title: 'Success', description: 'Section deleted successfully' });
             setDeleteDialogOpen(false);
             setSectionToDelete(null);
-            fetchSections(selectedCourseId);
+            await queryClient.invalidateQueries({ queryKey: ['instructor', 'sections', selectedCourseId] });
         } catch (error: any) {
             toast({ title: 'Error', description: error.message || 'Failed to delete section', variant: 'destructive' });
         } finally {

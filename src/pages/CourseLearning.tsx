@@ -16,6 +16,7 @@ import { Loader2 } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Quiz } from '@/components/Quiz';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useQuery } from '@tanstack/react-query';
 
 const CourseLearning = () => {
   const { courseId } = useParams();
@@ -25,11 +26,21 @@ const CourseLearning = () => {
   const [searchParams] = useSearchParams();
   const isPreviewMode = searchParams.get('preview') === '1' || searchParams.get('mode') === 'preview';
 
-  const [course, setCourse] = useState<CourseDetail | null>(null);
-  const [loading, setLoading] = useState(true);
   const [currentLessonId, setCurrentLessonId] = useState<number | null>(null);
   const [completedLessonIds, setCompletedLessonIds] = useState<number[]>([]);
   const [progressPercentage, setProgressPercentage] = useState<number>(0);
+
+  const { data: course, isPending: isCoursePending } = useQuery<CourseDetail>({
+    queryKey: ['courses', 'detail', courseId],
+    enabled: isAuthenticated && !!courseId,
+    queryFn: () => courseService.getCourseById(courseId as string),
+  });
+
+  const { data: progressData, isPending: isProgressPending } = useQuery({
+    queryKey: ['progress', 'course', courseId],
+    enabled: isAuthenticated && !!courseId && !isPreviewMode,
+    queryFn: () => progressService.getCourseProgress(courseId as string),
+  });
 
   const allLessons = useMemo(() => {
     if (!course?.sections) return [];
@@ -44,48 +55,41 @@ const CourseLearning = () => {
   const progress = useMemo(() => progressPercentage, [progressPercentage]);
 
   useEffect(() => {
-    const fetchCourse = async () => {
-      if (!courseId) return;
-      setLoading(true);
-      try {
-        const data = await courseService.getCourseById(courseId);
-        setCourse(data);
-
-        if (data.sections?.length > 0 && data.sections[0].lessons?.length > 0) {
-          setCurrentLessonId(data.sections[0].lessons[0].id);
-        }
-
-        if (!isPreviewMode) {
-          try {
-            const progressData = await progressService.getCourseProgress(courseId);
-            setCompletedLessonIds(progressData.completed_lesson_ids || []);
-            setProgressPercentage(progressData.progress_percentage || 0);
-          } catch (progError) {
-            console.error('Failed to fetch progress tracking', progError);
-          }
-        }
-      } catch (error) {
-        console.error('Failed to fetch course', error);
-        toast({
-          title: 'Error',
-          description: 'Failed to load course content.',
-          variant: 'destructive',
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (isAuthenticated) {
-      fetchCourse();
+    if (!course || currentLessonId) return;
+    const firstLessonId = course.sections?.[0]?.lessons?.[0]?.id;
+    if (firstLessonId) {
+      setCurrentLessonId(firstLessonId);
     }
-  }, [courseId, isAuthenticated, isPreviewMode, toast]);
+  }, [course, currentLessonId]);
+
+  useEffect(() => {
+    if (isPreviewMode) {
+      setCompletedLessonIds([]);
+      setProgressPercentage(0);
+      return;
+    }
+
+    if (progressData) {
+      setCompletedLessonIds(progressData.completed_lesson_ids || []);
+      setProgressPercentage(progressData.progress_percentage || 0);
+    }
+  }, [isPreviewMode, progressData]);
+
+  useEffect(() => {
+    if (!isCoursePending && !course) {
+      toast({
+        title: 'Error',
+        description: 'Failed to load course content.',
+        variant: 'destructive',
+      });
+    }
+  }, [course, isCoursePending, toast]);
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
   }
 
-  if (loading) {
+  if (isCoursePending || (!isPreviewMode && isProgressPending)) {
     return (
       <SidebarProvider>
         <div className="min-h-screen flex w-full">

@@ -49,15 +49,28 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 export default function InstructorCourses() {
     const { isAuthenticated } = useAuth();
     const { toast } = useToast();
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
 
     // Data states
-    const [courses, setCourses] = useState<Course[]>([]);
-    const [categories, setCategories] = useState<Category[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const { data: courses = [], isPending: isCoursesLoading } = useQuery<Course[]>({
+        queryKey: ['instructor', 'courses'],
+        enabled: isAuthenticated,
+        queryFn: async () => {
+            const response = await instructorCourseService.getMyCourses();
+            return response.data || response;
+        },
+    });
+
+    const { data: categories = [] } = useQuery<Category[]>({
+        queryKey: ['courses', 'categories'],
+        enabled: isAuthenticated,
+        queryFn: () => courseService.getCategories(),
+    });
 
     // Form states
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -82,7 +95,7 @@ export default function InstructorCourses() {
         try {
             await instructorCourseService.submitForApproval(courseId);
             toast({ title: 'Success', description: 'Course submitted for approval!' });
-            fetchCourses();
+            await queryClient.invalidateQueries({ queryKey: ['instructor', 'courses'] });
         } catch (error: any) {
             toast({ title: 'Error', description: error.message || 'Failed to submit course', variant: 'destructive' });
         }
@@ -95,7 +108,7 @@ export default function InstructorCourses() {
             await instructorCourseService.delete(courseToDelete.id);
             toast({ title: 'Success', description: 'Course deleted successfully' });
             setDeleteDialogOpen(false);
-            fetchCourses();
+            await queryClient.invalidateQueries({ queryKey: ['instructor', 'courses'] });
         } catch (error: any) {
             toast({ title: 'Error', description: 'Failed to delete course', variant: 'destructive' });
         }
@@ -116,30 +129,6 @@ export default function InstructorCourses() {
         setThumbnailPreview(course.thumbnail || null);
         setIsDialogOpen(true);
     };
-
-    const fetchCourses = async () => {
-        setIsLoading(true);
-        try {
-            const response = await instructorCourseService.getMyCourses();
-            setCourses(response.data || response);
-        } catch (error: any) {
-            toast({ title: 'Error', description: 'Failed to load your courses', variant: 'destructive' });
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        const loadInitialData = async () => {
-            try {
-                // Load categories for the dropdown
-                const cats = await courseService.getCategories();
-                setCategories(cats);
-                await fetchCourses();
-            } catch (error) { }
-        };
-        if (isAuthenticated) loadInitialData();
-    }, [isAuthenticated]);
 
     const handleSubmit = async () => {
         if (!formData.title || !formData.category_id) {
@@ -175,7 +164,7 @@ export default function InstructorCourses() {
             setFormData({ title: '', category_id: '', description: '', what_you_will_learn: '', requirements: '', price: '0', level: 'beginner' });
             setThumbnailFile(null);
             setThumbnailPreview(null);
-            fetchCourses(); // Refresh the list
+            await queryClient.invalidateQueries({ queryKey: ['instructor', 'courses'] });
         } catch (error: any) {
             toast({ title: 'Error', description: error.message || 'Failed to save course', variant: 'destructive' });
         } finally {
@@ -306,7 +295,7 @@ export default function InstructorCourses() {
                             {/* Courses Table (Same as before) */}
                             <Card>
                                 <CardContent className="pt-6">
-                                    {isLoading ? (
+                                    {isCoursesLoading ? (
                                         <p className="text-center py-8">Loading courses...</p>
                                     ) : courses.length === 0 ? (
                                         <div className="text-center py-12">

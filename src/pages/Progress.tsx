@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
@@ -9,7 +10,6 @@ import { BookOpen } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { courseService } from '@/services/courseService';
 import { progressService, UserProgress } from '@/services/progressService';
 import { Course } from '@/types/course';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -25,37 +25,20 @@ const Progress = () => {
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
 
-  const [progressData, setProgressData] = useState<CourseProgress[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: progressData = [], isPending: loading } = useQuery({
+    queryKey: ['progress', 'me'],
+    enabled: isAuthenticated,
+    queryFn: async () => {
+      const data = await progressService.getAllMyProgress();
 
-  useEffect(() => {
-    const fetchUserProgress = async () => {
-      setLoading(true);
-      try {
-        const data = await progressService.getAllMyProgress();
-
-        // Map backend data to UI structure
-        const mappedProgress = data.map((item: UserProgress) => ({
-          ...item.course,
-          progress: item.enrollment.progress || 0,
-          // If total/completed parts aren't directly in the 'all' response, 
-          // we can show just the percentage or use placeholders
-          completedParts: Math.round(((item.enrollment.progress || 0) / 100) * 10), // Heuristic
-          totalParts: 10,
-        })) as unknown as CourseProgress[];
-
-        setProgressData(mappedProgress);
-      } catch (error) {
-        console.error("Failed to fetch progress", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (isAuthenticated) {
-      fetchUserProgress();
-    }
-  }, [isAuthenticated]);
+      return data.map((item: UserProgress) => ({
+        ...item.course,
+        progress: item.enrollment.progress || 0,
+        completedParts: Math.round(((item.enrollment.progress || 0) / 100) * 10),
+        totalParts: 10,
+      })) as unknown as CourseProgress[];
+    },
+  });
 
   if (!isAuthenticated) {
     navigate('/login');

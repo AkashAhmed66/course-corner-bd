@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Clock, Users, BookOpen, Award, PlayCircle, FileText, HelpCircle, Star } from 'lucide-react';
 import { Header } from '@/components/Header';
@@ -18,19 +18,17 @@ import { CourseDetail as CourseDetailType } from '@/types/course';
 import { enrollmentService } from '@/services/enrollmentService';
 import { Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 const CourseDetail = () => {
   const { courseId } = useParams();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  const [course, setCourse] = useState<CourseDetailType | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isEnrolled, setIsEnrolled] = useState(false);
+  const [isEnrolledOverride, setIsEnrolledOverride] = useState<boolean | null>(null);
   const [checkingEnrollment, setCheckingEnrollment] = useState(false);
-  const [reviews, setReviews] = useState<any[]>([]);
   const [reviewRating, setReviewRating] = useState<number>(0);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [reviewComment, setReviewComment] = useState<string>('');
@@ -67,14 +65,39 @@ const CourseDetail = () => {
   const [editRating, setEditRating] = useState<number>(0);
   const [editComment, setEditComment] = useState<string>('');
 
+  const {
+    data: course,
+    isPending: loading,
+    error: courseError,
+  } = useQuery<CourseDetailType>({
+    queryKey: ['courses', 'detail', courseId],
+    enabled: !!courseId,
+    queryFn: () => courseService.getCourseById(courseId as string),
+  });
+
+  const { data: enrollments = [] } = useQuery({
+    queryKey: ['enrollments', 'mine'],
+    enabled: isAuthenticated,
+    queryFn: () => enrollmentService.getMyEnrollments(),
+  });
+
+  const { data: reviews = [] } = useQuery({
+    queryKey: ['courses', 'reviews', courseId],
+    enabled: !!courseId,
+    queryFn: () => courseService.getCourseReviews(courseId as string),
+  });
+
+  const isEnrolled = useMemo(() => {
+    if (isEnrolledOverride !== null) return isEnrolledOverride;
+    return enrollments.some((e) => e.course_id === Number(courseId));
+  }, [courseId, enrollments, isEnrolledOverride]);
+
   const handleUpdateReview = async (reviewId: number) => {
     try {
       await courseService.updateReview(reviewId, { rating: editRating, comment: editComment });
       toast({ title: 'Review updated!' });
       setEditingReviewId(null);
-      // Refresh reviews
-      const reviewsData = await courseService.getCourseReviews(courseId!);
-      setReviews(reviewsData);
+      await queryClient.invalidateQueries({ queryKey: ['courses', 'reviews', courseId] });
     } catch (err: any) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
     }
@@ -89,46 +112,11 @@ const CourseDetail = () => {
         await courseService.deleteReview(reviewId);
       }
       toast({ title: 'Review deleted!' });
-      // Refresh reviews
-      const reviewsData = await courseService.getCourseReviews(courseId!);
-      setReviews(reviewsData);
+      await queryClient.invalidateQueries({ queryKey: ['courses', 'reviews', courseId] });
     } catch (err: any) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
     }
   };
-
-
-  useEffect(() => {
-    const fetchCourseAndEnrollment = async () => {
-      if (!courseId) return;
-
-      setLoading(true);
-      try {
-        const data = await courseService.getCourseById(courseId);
-        setCourse(data);
-        // If logged in, check if already enrolled
-        if (isAuthenticated) {
-          try {
-            const enrollments = await enrollmentService.getMyEnrollments();
-            const alreadyEnrolled = enrollments.some(e => e.course_id === Number(courseId));
-            setIsEnrolled(alreadyEnrolled);
-          } catch (e) {
-            console.error("Error checking enrollment", e);
-          }
-        }
-
-        const reviewsData = await courseService.getCourseReviews(courseId);
-        setReviews(reviewsData);
-      } catch (err: any) {
-        console.error("Failed to fetch course details", err);
-        setError("Failed to load course details.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCourseAndEnrollment();
-  }, [courseId, isAuthenticated]);
 
 
   const handleEnroll = async () => {
@@ -149,7 +137,8 @@ const CourseDetail = () => {
         title: 'Enrolled Successfully!',
         description: `You are now enrolled in ${course?.title}`,
       });
-      setIsEnrolled(true);
+      setIsEnrolledOverride(true);
+      await queryClient.invalidateQueries({ queryKey: ['enrollments', 'mine'] });
       navigate(`/learn/${course?.id}`);
     } catch (err: any) {
       toast({
@@ -174,8 +163,7 @@ const CourseDetail = () => {
       toast({ title: 'Review submitted!', description: 'Thank you for your feedback.' });
       setReviewRating(0);
       setReviewComment('');
-      const reviewsData = await courseService.getCourseReviews(courseId!);
-      setReviews(reviewsData);
+      await queryClient.invalidateQueries({ queryKey: ['courses', 'reviews', courseId] });
     } catch (err: any) {
       toast({ title: 'Error', description: err.message || 'Failed to submit review.', variant: 'destructive' });
     } finally {
@@ -226,7 +214,7 @@ const CourseDetail = () => {
     );
   }
 
-  if (error || !course) {
+  if (courseError || !course) {
     return (
       <SidebarProvider>
         <div className="min-h-screen flex w-full">
@@ -236,7 +224,7 @@ const CourseDetail = () => {
             <div className="flex flex-1 items-center justify-center">
               <div className="text-center">
                 <h1 className="text-2xl font-bold">Course not found</h1>
-                <p className="text-muted-foreground mt-2">{error || "The requested course could not be found."}</p>
+                <p className="text-muted-foreground mt-2">{(courseError as Error)?.message || "The requested course could not be found."}</p>
                 <Link to="/">
                   <Button className="mt-4">Go back home</Button>
                 </Link>

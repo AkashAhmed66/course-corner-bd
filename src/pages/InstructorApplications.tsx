@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
 import { SidebarProvider } from '@/components/ui/sidebar';
@@ -11,6 +11,7 @@ import {
     InstructorApplication,
 } from '@/services/instructorApplicationService';
 import { TableSkeleton } from '@/components/loading/PageSkeletons';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 const statusColor: Record<string, string> = {
     pending: 'bg-yellow-100 text-yellow-800',
@@ -25,34 +26,23 @@ const StatusIcon = ({ status }: { status: string }) => {
 };
 
 export const InstructorApplications = () => {
-    const [applications, setApplications] = useState<InstructorApplication[]>([]);
-    const [loading, setLoading] = useState(true);
+    const queryClient = useQueryClient();
     const [updatingId, setUpdatingId] = useState<number | null>(null);
 
-    const fetchApplications = async () => {
-        setLoading(true);
-        try {
-            const data = await instructorApplicationService.getAllApplications();
-            setApplications(data);
-        } catch (err: any) {
-            toast.error(err?.message || 'Failed to load applications.');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchApplications();
-    }, []);
+    const {
+        data: applications = [],
+        isPending: loading,
+    } = useQuery<InstructorApplication[]>({
+        queryKey: ['admin', 'instructor-applications'],
+        queryFn: () => instructorApplicationService.getAllApplications(),
+    });
 
     const handleStatusChange = async (id: number, status: 'approved' | 'rejected') => {
         setUpdatingId(id);
         try {
             await instructorApplicationService.updateStatus(id, status);
             toast.success(`Application ${status} successfully.`);
-            setApplications((prev) =>
-                prev.map((app) => (app.id === id ? { ...app, status } : app))
-            );
+            await queryClient.invalidateQueries({ queryKey: ['admin', 'instructor-applications'] });
         } catch (err: any) {
             toast.error(err?.message || 'Failed to update status.');
         } finally {

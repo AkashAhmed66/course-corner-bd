@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { DataTable } from '@/components/DataTable';
 import { DataFormDialog, FormField } from '@/components/DataFormDialog';
@@ -20,13 +20,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export function Users() {
   const { isAuthenticated } = useAuth();
-  const [users, setUsers] = useState<User[]>([]);
-  const [columns, setColumns] = useState<Column[]>([]);
-  const [pagination, setPagination] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -34,51 +31,32 @@ export function Users() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [availableRoles, setAvailableRoles] = useState<RoleData[]>([]);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
   }
 
-  const fetchUsers = async (page = 1, perPageValue = perPage) => {
-    setIsLoading(true);
-    try {
-      const response = await userService.getAll(page, perPageValue);
-      setUsers(response.data);
-      setPagination(response.pagination);
-      
-      // Set columns from the response, excluding some complex fields from display
-      if (response.columns) {
-        const displayColumns = response.columns.filter(
-          (col) => !['email_verified_at', 'updated_at'].includes(col.key)
-        );
-        setColumns(displayColumns);
-      }
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to fetch users',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const { data: usersData, isPending: isLoading } = useQuery({
+    queryKey: ['users', { page: currentPage, perPage }],
+    enabled: isAuthenticated,
+    queryFn: () => userService.getAll(currentPage, perPage),
+  });
 
-  const fetchRoles = async () => {
-    try {
-      const response = await roleService.getAll(1, 100); // Get all roles
-      setAvailableRoles(response.data);
-    } catch (error) {
-      console.error('Failed to fetch roles:', error);
-    }
-  };
+  const { data: rolesData } = useQuery({
+    queryKey: ['roles', { page: 1, perPage: 100 }],
+    enabled: isAuthenticated,
+    queryFn: () => roleService.getAll(1, 100),
+  });
 
-  useEffect(() => {
-    fetchUsers(currentPage, perPage);
-    fetchRoles();
-  }, [currentPage, perPage]);
+  const users = usersData?.data || [];
+  const pagination = usersData?.pagination || null;
+  const columns: Column[] = useMemo(
+    () => (usersData?.columns || []).filter((col: Column) => !['email_verified_at', 'updated_at'].includes(col.key)),
+    [usersData?.columns]
+  );
+  const availableRoles: RoleData[] = rolesData?.data || [];
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -114,7 +92,7 @@ export function Users() {
         title: 'Success',
         description: 'User deleted successfully',
       });
-      fetchUsers(currentPage, perPage);
+      await queryClient.invalidateQueries({ queryKey: ['users'] });
       setDeleteDialogOpen(false);
       setUserToDelete(null);
     } catch (error: any) {
@@ -151,7 +129,7 @@ export function Users() {
           description: 'User created successfully',
         });
       }
-      fetchUsers(currentPage, perPage);
+      await queryClient.invalidateQueries({ queryKey: ['users'] });
     } catch (error: any) {
       toast({
         title: 'Error',

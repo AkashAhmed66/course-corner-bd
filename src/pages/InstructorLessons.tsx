@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { Edit, Trash2, BookOpen } from 'lucide-react';
 import { SidebarProvider } from '@/components/ui/sidebar';
@@ -47,6 +47,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 type CourseItem = {
     id: number;
@@ -98,17 +99,16 @@ export default function InstructorLessons() {
     const { toast } = useToast();
     const [searchParams] = useSearchParams();
     const urlSectionId = searchParams.get('sectionId');
-
-    const [courses, setCourses] = useState<CourseItem[]>([]);
-    const [sections, setSections] = useState<Section[]>([]);
-    const [lessons, setLessons] = useState<Lesson[]>([]);
+    const queryClient = useQueryClient();
+    const sectionIdFromUrl = useMemo(() => {
+        if (!urlSectionId) return null;
+        const parsed = parseInt(urlSectionId, 10);
+        return Number.isNaN(parsed) ? null : parsed;
+    }, [urlSectionId]);
 
     const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
     const [selectedSectionId, setSelectedSectionId] = useState<number | null>(null);
-
-    const [isCoursesLoading, setIsCoursesLoading] = useState(true);
-    const [isSectionsLoading, setIsSectionsLoading] = useState(false);
-    const [isLessonsLoading, setIsLessonsLoading] = useState(false);
+    const effectiveSectionId = sectionIdFromUrl ?? selectedSectionId;
 
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
@@ -130,86 +130,47 @@ export default function InstructorLessons() {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [lessonToDelete, setLessonToDelete] = useState<Lesson | null>(null);
 
-    useEffect(() => {
-        const loadCourses = async () => {
-            setIsCoursesLoading(true);
-            try {
-                const response = await instructorCourseService.getMyCourses();
-                const list = Array.isArray(response) ? response : (response as any).data ?? [];
-                setCourses(list.map((course: any) => ({ id: course.id, title: course.title })));
-            } catch (error: any) {
-                toast({
-                    title: 'Error',
-                    description: error.message || 'Failed to load courses.',
-                    variant: 'destructive',
-                });
-            } finally {
-                setIsCoursesLoading(false);
-            }
-        };
+    const { data: courses = [], isPending: isCoursesLoading } = useQuery<CourseItem[]>({
+        queryKey: ['instructor', 'courses'],
+        enabled: isAuthenticated,
+        queryFn: async () => {
+            const response = await instructorCourseService.getMyCourses();
+            const list = Array.isArray(response) ? response : (response as any).data ?? [];
+            return list.map((course: any) => ({ id: course.id, title: course.title }));
+        },
+    });
 
-        loadCourses();
-    }, [toast]);
+    const { data: sections = [], isPending: isSectionsLoading } = useQuery<Section[]>({
+        queryKey: ['instructor', 'sections', selectedCourseId],
+        enabled: !!selectedCourseId,
+        queryFn: async () => {
+            const response = await instructorSectionService.getAll(selectedCourseId as number);
+            return Array.isArray(response) ? response : (response as any).data ?? [];
+        },
+    });
 
-    useEffect(() => {
-        if (urlSectionId) {
-            const sectionId = parseInt(urlSectionId, 10);
-            if (!Number.isNaN(sectionId)) {
-                setSelectedSectionId(sectionId);
-                fetchLessons(sectionId);
-            }
-        }
-    }, [urlSectionId]);
+    const { data: lessons = [], isPending: isLessonsLoading } = useQuery<Lesson[]>({
+        queryKey: ['instructor', 'lessons', effectiveSectionId],
+        enabled: !!effectiveSectionId,
+        queryFn: async () => {
+            const response = await instructorLessonService.getAll(effectiveSectionId as number);
+            return Array.isArray(response) ? response : (response as any).data ?? [];
+        },
+    });
 
     if (!isAuthenticated) {
         return <Navigate to="/login" />;
     }
 
-    const fetchLessons = async (sectionId: number) => {
-        setIsLessonsLoading(true);
-        setLessons([]);
-        try {
-            const response = await instructorLessonService.getAll(sectionId);
-            const list = Array.isArray(response) ? response : (response as any).data ?? [];
-            setLessons(list);
-        } catch (error: any) {
-            toast({
-                title: 'Error',
-                description: error.message || 'Failed to load lessons.',
-                variant: 'destructive',
-            });
-        } finally {
-            setIsLessonsLoading(false);
-        }
-    };
-
     const handleCourseChange = async (value: string) => {
         const courseId = parseInt(value, 10);
         setSelectedCourseId(courseId);
         setSelectedSectionId(null);
-        setSections([]);
-        setLessons([]);
-        setIsSectionsLoading(true);
-
-        try {
-            const response = await instructorSectionService.getAll(courseId);
-            const list = Array.isArray(response) ? response : (response as any).data ?? [];
-            setSections(list);
-        } catch (error: any) {
-            toast({
-                title: 'Error',
-                description: error.message || 'Failed to load sections.',
-                variant: 'destructive',
-            });
-        } finally {
-            setIsSectionsLoading(false);
-        }
     };
 
     const handleSectionChange = async (value: string) => {
         const sectionId = parseInt(value, 10);
         setSelectedSectionId(sectionId);
-        fetchLessons(sectionId);
     };
 
     const resetForm = () => {
@@ -281,7 +242,7 @@ export default function InstructorLessons() {
     };
 
     const handleSubmit = async () => {
-        if (!selectedSectionId) return;
+        if (!effectiveSectionId) return;
 
         if (!formTitle.trim()) {
             toast({ title: 'Validation', description: 'Title is required', variant: 'destructive' });
@@ -358,16 +319,16 @@ export default function InstructorLessons() {
             };
 
             if (editingLesson) {
-                await instructorLessonService.update(selectedSectionId, editingLesson.id, payload);
+                await instructorLessonService.update(effectiveSectionId, editingLesson.id, payload);
                 toast({ title: 'Success', description: 'Lesson updated successfully' });
             } else {
-                await instructorLessonService.create(selectedSectionId, payload);
+                await instructorLessonService.create(effectiveSectionId, payload);
                 toast({ title: 'Success', description: 'Lesson created successfully' });
             }
 
             setDialogOpen(false);
             resetForm();
-            fetchLessons(selectedSectionId);
+            await queryClient.invalidateQueries({ queryKey: ['instructor', 'lessons', effectiveSectionId] });
         } catch (error: any) {
             toast({ title: 'Error', description: error.message || 'Failed to save lesson', variant: 'destructive' });
         } finally {
@@ -376,14 +337,14 @@ export default function InstructorLessons() {
     };
 
     const handleDeleteConfirm = async () => {
-        if (!lessonToDelete || !selectedSectionId) return;
+        if (!lessonToDelete || !effectiveSectionId) return;
         setIsSubmitting(true);
         try {
-            await instructorLessonService.delete(selectedSectionId, lessonToDelete.id);
+            await instructorLessonService.delete(effectiveSectionId, lessonToDelete.id);
             toast({ title: 'Success', description: 'Lesson deleted successfully' });
             setDeleteDialogOpen(false);
             setLessonToDelete(null);
-            fetchLessons(selectedSectionId);
+            await queryClient.invalidateQueries({ queryKey: ['instructor', 'lessons', effectiveSectionId] });
         } catch (error: any) {
             toast({ title: 'Error', description: error.message || 'Failed to delete lesson', variant: 'destructive' });
         } finally {
@@ -414,7 +375,7 @@ export default function InstructorLessons() {
                                         <p className="text-muted-foreground">Manage course lessons as an instructor</p>
                                     </div>
                                 </div>
-                                {(selectedSectionId || urlSectionId) && <Button onClick={handleAdd}>+ Add New Lesson</Button>}
+                                {effectiveSectionId && <Button onClick={handleAdd}>+ Add New Lesson</Button>}
                             </div>
 
                             {!urlSectionId && (
@@ -463,7 +424,7 @@ export default function InstructorLessons() {
                                                 </Select>
                                             </div>
 
-                                            {selectedSectionId && <Button onClick={handleAdd}>+ Add Lesson</Button>}
+                                            {effectiveSectionId && <Button onClick={handleAdd}>+ Add Lesson</Button>}
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -473,7 +434,7 @@ export default function InstructorLessons() {
                                 <CardContent className="pt-6">
                                     {(!selectedCourseId && !urlSectionId) ? (
                                         <p className="text-center text-muted-foreground py-8">Please select a course to get started.</p>
-                                    ) : (!selectedSectionId && !urlSectionId) ? (
+                                    ) : !effectiveSectionId ? (
                                         <p className="text-center text-muted-foreground py-8">Please select a section to view its lessons.</p>
                                     ) : isLessonsLoading ? (
                                         <p className="text-center text-muted-foreground py-8">Loading lessons...</p>

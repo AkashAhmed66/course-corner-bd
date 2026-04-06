@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useParams, Navigate, Link } from 'react-router-dom';
-import { Award, Download, Loader2 } from 'lucide-react';
+import { Award, Download } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
@@ -18,27 +18,11 @@ const Certificate = () => {
   const { user, isAuthenticated } = useAuth();
   const { t } = useLanguage();
 
-  const [course, setCourse] = useState<CourseDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchCourse = async () => {
-      if (!courseId) return;
-      setLoading(true);
-      try {
-        const data = await courseService.getCourseById(courseId);
-        setCourse(data);
-      } catch (error) {
-        console.error("Failed to fetch course for certificate", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (isAuthenticated) {
-      fetchCourse();
-    }
-  }, [courseId, isAuthenticated]);
+  const { data: course, isPending: loading } = useQuery<CourseDetail>({
+    queryKey: ['courses', 'detail', courseId],
+    enabled: isAuthenticated && !!courseId,
+    queryFn: () => courseService.getCourseById(courseId as string),
+  });
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;

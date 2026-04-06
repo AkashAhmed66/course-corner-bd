@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -14,28 +15,22 @@ import { CourseGridSkeleton } from '@/components/loading/PageSkeletons';
 
 const Explore = () => {
   const { isAuthenticated } = useAuth();
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const courseResponse = await courseService.getAllCourses();
-        setCourses(courseResponse.data);
-        const categoryData = await courseService.getCategories();
-        setCategories(categoryData);
-      } catch (err) {
-        console.error('Failed to fetch data', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
+  const { data: coursesResponse, isPending: isCoursesPending } = useQuery({
+    queryKey: ['courses', 'public'],
+    queryFn: () => courseService.getAllCourses(),
+  });
+
+  const { data: categoriesResponse, isPending: isCategoriesPending } = useQuery({
+    queryKey: ['categories', 'public'],
+    queryFn: () => courseService.getCategories(),
+  });
+
+  const courses = coursesResponse?.data || [];
+  const categories = categoriesResponse || [];
+  const loading = isCoursesPending || isCategoriesPending;
 
   const filteredCourses = courses.filter((course) => {
     const matchesCategory =

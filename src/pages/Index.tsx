@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -27,41 +28,34 @@ const Index = () => {
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // State for API data
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    data: coursesResponse,
+    isPending: isCoursesPending,
+    error: coursesError,
+  } = useQuery({
+    queryKey: ['courses', 'public'],
+    queryFn: () => courseService.getAllCourses(),
+  });
+
+  const {
+    data: categoriesResponse,
+    isPending: isCategoriesPending,
+    error: categoriesError,
+  } = useQuery({
+    queryKey: ['categories', 'public'],
+    queryFn: () => courseService.getCategories(),
+  });
+
+  const courses = coursesResponse?.data || [];
+  const categories = categoriesResponse || [];
+  const loading = isCoursesPending || isCategoriesPending;
+  const error = (coursesError || categoriesError) ? 'Failed to load courses. Please try again later.' : null;
 
   useEffect(() => {
     if (isAuthenticated) {
       navigate("/dashboard");
     }
   }, [isAuthenticated, navigate]);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        // Fetch courses
-        const courseResponse = await courseService.getAllCourses();
-        setCourses(courseResponse.data);
-
-        // Fetch categories (or derive them if API fails/is inconsistent)
-        // Since we are not sure if /categories exists or works as expected, 
-        // we can also extract from courses if needed, but let's try service.
-        const categoryData = await courseService.getCategories();
-        setCategories(categoryData);
-      } catch (err: any) {
-        console.error("Failed to fetch data", err);
-        setError("Failed to load courses. Please try again later.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
 
   // Filter courses client-side for now
   const filteredCourses = courses.filter((course) => {
