@@ -9,7 +9,11 @@ export const enrollmentService = {
 
     // GET /my-enrollments
     getMyEnrollments: async () => {
-        return api.get<Enrollment[]>('/my-enrollments');
+        const response = await api.get<any>('/my-enrollments');
+        if (Array.isArray(response)) {
+            return response as Enrollment[];
+        }
+        return (response?.data || []) as Enrollment[];
     },
 
     // GET /enrollments/{courseId}

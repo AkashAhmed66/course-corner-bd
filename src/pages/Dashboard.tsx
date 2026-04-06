@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useIsRestoring, useQuery } from '@tanstack/react-query';
 import { Header } from '@/components/Header';
 import { CourseCard } from '@/components/CourseCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -16,48 +16,72 @@ import { favoriteService } from '@/services/favoriteService';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CourseGridSkeleton } from '@/components/loading/PageSkeletons';
 
+type EnrollmentLike = {
+  course_id: number;
+  progress: number;
+};
+
 const Dashboard = () => {
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
+  const isRestoring = useIsRestoring();
 
-  const { data: dashboardData, isPending: loading } = useQuery({
-    queryKey: ['dashboard', 'me'],
+  const { data: coursesResponse, isPending: isCoursesPending } = useQuery({
+    queryKey: ['courses', 'public'],
     enabled: isAuthenticated,
-    queryFn: async () => {
-      const [coursesResponse, favoriteCourses, enrollments] = await Promise.all([
-        courseService.getAllCourses(),
-        favoriteService.getFavorites(),
-        enrollmentService.getMyEnrollments(),
-      ]);
+    staleTime: 30 * 60 * 1000,
+    refetchOnMount: false,
+    queryFn: () => courseService.getAllCourses(),
+  });
 
-      const allFetchedCourses = coursesResponse.data || [];
-      const favoriteCourseIds = new Set(favoriteCourses.map((course) => course.id));
-      const courses = allFetchedCourses.map((course) => ({
-        ...course,
-        is_favorited: favoriteCourseIds.has(course.id),
-      }));
+  const { data: favoriteCoursesRaw = [], isPending: isFavoritesPending } = useQuery({
+    queryKey: ['favorites', 'me'],
+    enabled: isAuthenticated,
+    staleTime: 10 * 60 * 1000,
+    refetchOnMount: false,
+    queryFn: () => favoriteService.getFavorites(),
+  });
 
-      const enrolledCourseIds = enrollments.map((e) => e.course_id);
-      const inProgressCourseIds = enrollments.filter((e) => e.progress > 0 && e.progress < 100).map((e) => e.course_id);
-      const completedCourseIds = enrollments.filter((e) => e.progress === 100).map((e) => e.course_id);
-
-      return {
-        courses,
-        enrolledCourseIds,
-        inProgressCourseIds,
-        completedCourseIds,
-      };
-    },
+  const { data: enrollmentsRaw = [], isPending: isEnrollmentsPending } = useQuery({
+    queryKey: ['enrollments', 'mine'],
+    enabled: isAuthenticated,
+    staleTime: 10 * 60 * 1000,
+    refetchOnMount: false,
+    queryFn: () => enrollmentService.getMyEnrollments(),
   });
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
   }
 
-  const courses = dashboardData?.courses || [];
-  const enrolledCourseIds = dashboardData?.enrolledCourseIds || [];
-  const inProgressCourseIds = dashboardData?.inProgressCourseIds || [];
-  const completedCourseIds = dashboardData?.completedCourseIds || [];
+  const favoriteCourses = useMemo(() => {
+    if (Array.isArray(favoriteCoursesRaw)) return favoriteCoursesRaw;
+    return (favoriteCoursesRaw as any)?.data || [];
+  }, [favoriteCoursesRaw]);
+
+  const enrollments = useMemo<EnrollmentLike[]>(() => {
+    if (Array.isArray(enrollmentsRaw)) return enrollmentsRaw as EnrollmentLike[];
+    return ((enrollmentsRaw as any)?.data || []) as EnrollmentLike[];
+  }, [enrollmentsRaw]);
+
+  const courses = useMemo(() => {
+    const allFetchedCourses = coursesResponse?.data || [];
+    const favoriteCourseIds = new Set(favoriteCourses.map((course) => course.id));
+    return allFetchedCourses.map((course) => ({
+      ...course,
+      is_favorited: favoriteCourseIds.has(course.id),
+    }));
+  }, [coursesResponse?.data, favoriteCourses]);
+
+  const enrolledCourseIds = useMemo(() => enrollments.map((e) => e.course_id), [enrollments]);
+  const inProgressCourseIds = useMemo(
+    () => enrollments.filter((e) => e.progress > 0 && e.progress < 100).map((e) => e.course_id),
+    [enrollments]
+  );
+  const completedCourseIds = useMemo(
+    () => enrollments.filter((e) => e.progress === 100).map((e) => e.course_id),
+    [enrollments]
+  );
 
   const enrolledCoursesList = courses.filter(c => enrolledCourseIds.includes(c.id));
   const inProgressCoursesList = courses.filter(c => inProgressCourseIds.includes(c.id));
@@ -69,7 +93,11 @@ const Dashboard = () => {
 
   const discoverCoursesList = courses.filter(c => !enrolledCourseIds.includes(c.id)).slice(0, 3);
 
-  if (loading) {
+  const hasCachedData =
+    Boolean(coursesResponse?.data) || favoriteCourses.length > 0 || enrollments.length > 0;
+  const isLoading = isCoursesPending || isFavoritesPending || isEnrollmentsPending;
+
+  if (!hasCachedData && (isRestoring || isLoading)) {
     return (
       <SidebarProvider>
         <div className="min-h-screen flex w-full">

@@ -138,7 +138,11 @@ const CourseDetail = () => {
         description: `You are now enrolled in ${course?.title}`,
       });
       setIsEnrolledOverride(true);
-      await queryClient.invalidateQueries({ queryKey: ['enrollments', 'mine'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['enrollments', 'mine'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'me'] }),
+        queryClient.invalidateQueries({ queryKey: ['progress', 'me'] }),
+      ]);
       navigate(`/learn/${course?.id}`);
     } catch (err: any) {
       toast({

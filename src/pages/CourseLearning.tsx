@@ -16,13 +16,14 @@ import { Loader2 } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Quiz } from '@/components/Quiz';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 const CourseLearning = () => {
   const { courseId } = useParams();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const isPreviewMode = searchParams.get('preview') === '1' || searchParams.get('mode') === 'preview';
 
@@ -151,6 +152,11 @@ const CourseLearning = () => {
         setProgressPercentage(newProgress);
       }
       setCompletedLessonIds((previous) => [...previous, lessonId]);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['progress', 'me'] }),
+        queryClient.invalidateQueries({ queryKey: ['progress', 'course', courseId] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'me'] }),
+      ]);
     } catch (error) {
       console.error('Failed to mark lesson as complete', error);
     }

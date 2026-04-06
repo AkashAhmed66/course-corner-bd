@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useIsRestoring, useQuery } from '@tanstack/react-query';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
@@ -24,10 +24,13 @@ const Progress = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
+  const isRestoring = useIsRestoring();
 
   const { data: progressData = [], isPending: loading } = useQuery({
     queryKey: ['progress', 'me'],
     enabled: isAuthenticated,
+    staleTime: 10 * 60 * 1000,
+    refetchOnMount: false,
     queryFn: async () => {
       const data = await progressService.getAllMyProgress();
 
@@ -45,7 +48,7 @@ const Progress = () => {
     return null;
   }
 
-  if (loading) {
+  if (loading && isRestoring && progressData.length === 0) {
     return (
       <SidebarProvider>
         <div className="min-h-screen flex w-full">
