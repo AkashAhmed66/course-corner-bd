@@ -276,46 +276,73 @@ const CourseLearning = () => {
         const videoUrl = getLessonVideoUrl(lesson);
         const resourceType = getEffectiveResourceType(lesson);
 
+        const renderPrimaryResource = () => {
+          switch (resourceType) {
+            case 'video_link':
+            case 'video_file':
+              if (!videoUrl) {
+                return (
+                  <div className="aspect-video w-full flex items-center justify-center bg-muted rounded-lg">
+                    <p className="text-muted-foreground">Video content unavailable</p>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
+                  {videoUrl.includes('youtube') || videoUrl.includes('youtu.be') ? (
+                    <iframe
+                      src={toYouTubeEmbedUrl(videoUrl)}
+                      className="h-full w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                      title={lesson.title}
+                    />
+                  ) : (
+                    <video controls className="h-full w-full">
+                      <source src={videoUrl} />
+                      Your browser does not support the video tag.
+                    </video>
+                  )}
+                </div>
+              );
+
+            case 'pdf':
+              return lesson.pdf_file_url ? (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">PDF</p>
+                  {renderFilePreview(lesson.pdf_file_url, 'pdf', `${lesson.title}-pdf`)}
+                </div>
+              ) : (
+                <div className="rounded-lg border bg-muted/20 p-4 text-sm text-muted-foreground">PDF file unavailable</div>
+              );
+
+            case 'pptx':
+              return lesson.pptx_file_url ? (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">PPTX</p>
+                  {renderFilePreview(lesson.pptx_file_url, 'pptx', `${lesson.title}-pptx`)}
+                </div>
+              ) : (
+                <div className="rounded-lg border bg-muted/20 p-4 text-sm text-muted-foreground">PPTX file unavailable</div>
+              );
+
+            default:
+              return (
+                <div className="rounded-lg border bg-muted/20 p-4 text-sm text-muted-foreground">
+                  No resource content available for this lesson.
+                </div>
+              );
+          }
+        };
+
         return (
           <div className="space-y-4">
-            {(resourceType === 'video_link' || resourceType === 'video_file') && videoUrl ? (
-              <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
-                {videoUrl.includes('youtube') || videoUrl.includes('youtu.be') ? (
-                  <iframe
-                    src={toYouTubeEmbedUrl(videoUrl)}
-                    className="h-full w-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                    title={lesson.title}
-                  />
-                ) : (
-                  <video controls className="h-full w-full">
-                    <source src={videoUrl} />
-                    Your browser does not support the video tag.
-                  </video>
-                )}
-              </div>
-            ) : (
-              <div className="aspect-video w-full flex items-center justify-center bg-muted rounded-lg">
-                <p className="text-muted-foreground">Video content unavailable</p>
-              </div>
-            )}
+            {renderPrimaryResource()}
 
-            {(resourceType === 'pdf' || resourceType === 'pptx' || lesson.attachment_file_url) && (
+            {lesson.attachment_file_url && (
               <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
                 <h3 className="text-lg font-semibold">Lesson Resources</h3>
-                {resourceType === 'pdf' && lesson.pdf_file_url && (
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium">PDF</p>
-                    {renderFilePreview(lesson.pdf_file_url, 'pdf', `${lesson.title}-pdf`)}
-                  </div>
-                )}
-                {resourceType === 'pptx' && lesson.pptx_file_url && (
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium">PPTX</p>
-                    {renderFilePreview(lesson.pptx_file_url, 'pptx', `${lesson.title}-pptx`)}
-                  </div>
-                )}
                 {lesson.attachment_file_url && (
                   <div className="space-y-2">
                     <p className="text-sm font-medium">Attachment</p>
