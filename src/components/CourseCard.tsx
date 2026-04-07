@@ -118,24 +118,28 @@ export const CourseCard = ({ course, onFavoriteChange }: CourseCardProps) => {
             )}
           </div>
         </CardContent>
-        <CardFooter className="border-t p-4">
-          <div className="flex items-center gap-1">
-            {/* Rating is optional/string in new type, might be missing in list */}
-            {course.average_rating ? (
-              <>
-                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                <span className="font-semibold">{Number(course.average_rating).toFixed(1)}</span>
-              </>
-            ) : (
-              <span className="text-sm text-muted-foreground">New</span>
-            )}
-
-            {course.total_students !== undefined && (
-              <span className="text-sm text-muted-foreground">
-                ({course.total_students} students)
-              </span>
-            )}
+        <CardFooter className="border-t p-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-1">
+              {/* Rating is optional/string in new type, might be missing in list */}
+              {course.average_rating ? (
+                <>
+                  <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                  <span className="font-semibold">{Number(course.average_rating).toFixed(1)}</span>
+                </>
+              ) : (
+                <span className="text-sm text-muted-foreground">New</span>
+              )}
+            </div>
+            <div className="text-lg font-bold text-primary">
+              ${Number(course.price || 0).toFixed(2)}
+            </div>
           </div>
+          {course.total_students !== undefined && (
+            <span className="text-xs text-muted-foreground">
+              {course.total_students} students
+            </span>
+          )}
         </CardFooter>
       </Card>
     </Link>

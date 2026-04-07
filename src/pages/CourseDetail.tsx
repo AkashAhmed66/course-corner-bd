@@ -265,6 +265,10 @@ const CourseDetail = () => {
                     <CardContent className="space-y-6">
                       <div className="space-y-4">
                         <div className="flex justify-between">
+                          <span className="text-muted-foreground">Price</span>
+                          <span className="font-bold text-lg text-primary">${Number(course.price || 0).toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between">
                           <span className="text-muted-foreground">{t('totalDuration')}</span>
                           <span className="font-semibold">{formatDuration(course.duration)}</span>
                         </div>
