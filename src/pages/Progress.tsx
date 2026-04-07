@@ -29,7 +29,7 @@ const Progress = () => {
   const { data: progressData = [], isPending: loading } = useQuery({
     queryKey: ['progress', 'me'],
     enabled: isAuthenticated,
-    staleTime: 10 * 60 * 1000,
+    staleTime: 0,
     refetchOnMount: false,
     queryFn: async () => {
       const data = await progressService.getAllMyProgress();

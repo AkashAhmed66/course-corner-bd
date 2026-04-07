@@ -29,7 +29,7 @@ const Dashboard = () => {
   const { data: coursesResponse, isPending: isCoursesPending } = useQuery({
     queryKey: ['courses', 'public'],
     enabled: isAuthenticated,
-    staleTime: 30 * 60 * 1000,
+    staleTime: 0,
     refetchOnMount: false,
     queryFn: () => courseService.getAllCourses(),
   });
@@ -37,7 +37,7 @@ const Dashboard = () => {
   const { data: favoriteCoursesRaw = [], isPending: isFavoritesPending } = useQuery({
     queryKey: ['favorites', 'me'],
     enabled: isAuthenticated,
-    staleTime: 10 * 60 * 1000,
+    staleTime: 0,
     refetchOnMount: false,
     queryFn: () => favoriteService.getFavorites(),
   });
@@ -45,7 +45,7 @@ const Dashboard = () => {
   const { data: enrollmentsRaw = [], isPending: isEnrollmentsPending } = useQuery({
     queryKey: ['enrollments', 'mine'],
     enabled: isAuthenticated,
-    staleTime: 10 * 60 * 1000,
+    staleTime: 0,
     refetchOnMount: false,
     queryFn: () => enrollmentService.getMyEnrollments(),
   });

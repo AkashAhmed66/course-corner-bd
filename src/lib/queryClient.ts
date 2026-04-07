@@ -6,7 +6,7 @@ export const QUERY_CACHE_KEY = 'nbm-academy-react-query-cache';
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 2 * 60 * 1000,
+      staleTime: 0,
       gcTime: 24 * 60 * 60 * 1000,
       refetchOnMount: true,
       refetchOnWindowFocus: true,
