@@ -1,6 +1,7 @@
 import { apiService } from '@/services';
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { clearAppQueryCache } from '@/lib/queryClient';
 
 interface User {
   id: string | number;
@@ -72,6 +73,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
     if (email && password) {
       try {
+        // Ensure every login starts from a clean client cache state.
+        clearAppQueryCache();
+
         const response = await apiService.post<{ token: string; refreshToken?: string; user?: User }>('/login', {
           email,
           password,

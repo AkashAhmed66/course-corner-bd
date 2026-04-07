@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { favoriteService } from '@/services/favoriteService';
 import { Course } from '@/types/course';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface CourseCardProps {
   course: Course;
@@ -16,6 +17,7 @@ interface CourseCardProps {
 
 export const CourseCard = ({ course, onFavoriteChange }: CourseCardProps) => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const [isFavorite, setIsFavorite] = useState<boolean>(!!course.is_favorited);
@@ -48,18 +50,29 @@ export const CourseCard = ({ course, onFavoriteChange }: CourseCardProps) => {
       return;
     }
 
+    const nextFavoriteState = !isFavorite;
+
     try {
       setIsFavoriteLoading(true);
-      if (isFavorite) {
+      setIsFavorite(nextFavoriteState);
+
+      if (nextFavoriteState) {
+        const response = await favoriteService.addToFavorites(course.id);
+        setIsFavorite(!!response.is_favorited);
+        onFavoriteChange?.(course.id, true);
+      } else {
         await favoriteService.removeFromFavorites(course.id);
         setIsFavorite(false);
         onFavoriteChange?.(course.id, false);
-      } else {
-        await favoriteService.addToFavorites(course.id);
-        setIsFavorite(true);
-        onFavoriteChange?.(course.id, true);
       }
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['favorites', 'me'] }),
+        queryClient.invalidateQueries({ queryKey: ['courses', 'public'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard', 'me'] }),
+      ]);
     } catch (error: any) {
+      setIsFavorite(isFavorite);
       toast({
         title: 'Error',
         description: error.message || 'Failed to update favorites.',
@@ -91,6 +104,10 @@ export const CourseCard = ({ course, onFavoriteChange }: CourseCardProps) => {
             size="icon"
             variant="secondary"
             onClick={handleFavoriteToggle}
+            onMouseDown={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+            }}
             disabled={isFavoriteLoading}
             className="absolute left-2 top-2 h-8 w-8 bg-background/90 hover:bg-background"
             aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}

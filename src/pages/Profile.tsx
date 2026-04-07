@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { User, Award, BookOpen, Share2, Facebook, Twitter, Linkedin, Github } from 'lucide-react';
+import { Share2, Facebook, Twitter, Linkedin, Github } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
@@ -123,13 +123,6 @@ const Profile = () => {
     }
   };
 
-  const stats = {
-    coursesCompleted: 2,
-    coursesInProgress: 4,
-    certificatesEarned: 2,
-    totalPoints: 850,
-  };
-
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full">
@@ -140,7 +133,7 @@ const Profile = () => {
             <div className="max-w-4xl mx-auto space-y-6">
               <div>
                 <h1 className="text-3xl font-bold">{t('profile')}</h1>
-                <p className="text-muted-foreground mt-2">Manage your profile and achievements</p>
+                <p className="text-muted-foreground mt-2">Manage your account information</p>
               </div>
 
               <Card>
@@ -192,6 +185,14 @@ const Profile = () => {
                       <Label htmlFor="email">Email</Label>
                       <Input id="email" type="email" value={user?.email || ''} disabled />
                     </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="roles">Role</Label>
+                      <Input
+                        id="roles"
+                        value={user?.roles?.map((role) => role.name).join(', ') || 'Student'}
+                        disabled
+                      />
+                    </div>
                   </div>
 
                   <div className="space-y-2">
@@ -208,45 +209,6 @@ const Profile = () => {
                   <Button onClick={handlePersonalSave} disabled={personalSaving}>
                     {personalSaving ? 'Saving...' : 'Save Changes'}
                   </Button>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Statistics</CardTitle>
-                  <CardDescription>Your learning achievements</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid gap-4 md:grid-cols-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Award className="h-4 w-4" />
-                        <span className="text-sm">Completed</span>
-                      </div>
-                      <p className="text-2xl font-bold">{stats.coursesCompleted}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <BookOpen className="h-4 w-4" />
-                        <span className="text-sm">In Progress</span>
-                      </div>
-                      <p className="text-2xl font-bold">{stats.coursesInProgress}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Award className="h-4 w-4" />
-                        <span className="text-sm">Certificates</span>
-                      </div>
-                      <p className="text-2xl font-bold">{stats.certificatesEarned}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <User className="h-4 w-4" />
-                        <span className="text-sm">Points</span>
-                      </div>
-                      <p className="text-2xl font-bold">{stats.totalPoints}</p>
-                    </div>
-                  </div>
                 </CardContent>
               </Card>
 
