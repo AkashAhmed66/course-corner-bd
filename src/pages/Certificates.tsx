@@ -11,11 +11,28 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { certificateService } from '@/services/certificateService';
 import { Certificate } from '@/types/certificate';
+import { useToast } from '@/hooks/use-toast';
 
 const Certificates = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
+  const { toast } = useToast();
+
+  const handleDownload = async (certificate: Certificate) => {
+    try {
+      await certificateService.downloadCertificate(
+        certificate.course_id,
+        `${certificate.course.title}-certificate.pdf`
+      );
+    } catch (error) {
+      toast({
+        title: 'Download failed',
+        description: (error as Error)?.message || 'Unable to download certificate.',
+        variant: 'destructive',
+      });
+    }
+  };
 
   const { data: certificates = [], isPending: loading } = useQuery<Certificate[]>({
     queryKey: ['certificates', 'me'],
@@ -114,13 +131,14 @@ const Certificates = () => {
                             <Eye className="mr-2 h-4 w-4" />
                             View Certificate
                           </Button>
-                          {certificate.download_url && (
-                            <Button asChild variant="outline" size="icon">
-                              <a href={certificate.download_url} target="_blank" rel="noreferrer" aria-label="Download certificate">
-                                <Download className="h-4 w-4" />
-                              </a>
-                            </Button>
-                          )}
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="Download certificate"
+                            onClick={() => handleDownload(certificate)}
+                          >
+                            <Download className="h-4 w-4" />
+                          </Button>
                         </div>
                       </CardContent>
                     </Card>

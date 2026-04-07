@@ -12,11 +12,30 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { certificateService } from '@/services/certificateService';
 import { Certificate } from '@/types/certificate';
+import { useToast } from '@/hooks/use-toast';
 
 const CertificatePage = () => {
   const { courseId } = useParams();
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
+  const { toast } = useToast();
+
+  const handleDownload = async () => {
+    if (!certificate) return;
+
+    try {
+      await certificateService.downloadCertificate(
+        certificate.course_id,
+        `${certificate.course.title}-certificate.pdf`
+      );
+    } catch (error) {
+      toast({
+        title: 'Download failed',
+        description: (error as Error)?.message || 'Unable to download certificate.',
+        variant: 'destructive',
+      });
+    }
+  };
 
   const { data: certificate, isPending: loading } = useQuery<Certificate | null>({
     queryKey: ['certificate', courseId],
@@ -122,14 +141,10 @@ const CertificatePage = () => {
                         className="h-[82vh] min-h-[760px] w-full"
                       />
                       <div className="absolute right-4 top-4 flex gap-2">
-                        {certificate.download_url && (
-                          <Button asChild variant="secondary" className="shadow-lg">
-                            <a href={certificate.download_url} target="_blank" rel="noreferrer">
-                              <Download className="mr-2 h-4 w-4" />
-                              Download PDF
-                            </a>
-                          </Button>
-                        )}
+                        <Button variant="secondary" className="shadow-lg" onClick={handleDownload}>
+                          <Download className="mr-2 h-4 w-4" />
+                          Download PDF
+                        </Button>
                         {certificate.pdf_url && (
                           <Button asChild variant="outline" className="shadow-lg bg-background/90 backdrop-blur">
                             <a href={certificate.pdf_url} target="_blank" rel="noreferrer">

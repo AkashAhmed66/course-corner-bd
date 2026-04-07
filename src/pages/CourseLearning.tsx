@@ -186,6 +186,8 @@ const CourseLearning = () => {
         queryClient.invalidateQueries({ queryKey: ['progress', 'me'] }),
         queryClient.invalidateQueries({ queryKey: ['progress', 'course', courseId] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard', 'me'] }),
+        queryClient.invalidateQueries({ queryKey: ['certificate', courseId] }),
+        queryClient.invalidateQueries({ queryKey: ['certificates', 'me'] }),
       ]);
     } catch (error) {
       console.error('Failed to mark lesson as complete', error);
@@ -221,6 +223,15 @@ const CourseLearning = () => {
     if (isPreviewMode) {
       return;
     }
+
+    // Show success message
+    toast({
+      title: '🎉 Course Completed!',
+      description: 'Your certificate is being generated. Redirecting...',
+    });
+
+    // Wait a moment for the certificate to be generated and cached
+    await new Promise(resolve => setTimeout(resolve, 1000));
 
     navigate(`/certificate/${courseId}`);
   };

@@ -19,6 +19,35 @@ class CertificateService {
   async getDownloadUrl(courseId: string | number): Promise<string> {
     return `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'}/certificates/${courseId}/download`;
   }
+
+  async downloadCertificate(courseId: string | number, fileName?: string): Promise<void> {
+    const token = apiService.getToken();
+    if (!token) {
+      throw new Error('You are not logged in.');
+    }
+
+    const url = await this.getDownloadUrl(courseId);
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to download certificate.');
+    }
+
+    const blob = await response.blob();
+    const objectUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = fileName || `certificate-${courseId}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export const certificateService = new CertificateService();
