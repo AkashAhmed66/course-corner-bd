@@ -47,6 +47,7 @@ import {
 } from '@/components/ui/table';
 import { Card, CardContent } from '@/components/ui/card';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { TableSkeleton } from '@/components/loading/PageSkeletons';
 
 export default function InstructorSections() {
     const { isAuthenticated } = useAuth();
@@ -227,7 +228,7 @@ export default function InstructorSections() {
                                             Please select a course to view its sections.
                                         </p>
                                     ) : isLoading ? (
-                                        <p className="text-center text-muted-foreground py-8">Loading sections...</p>
+                                        <TableSkeleton rows={6} columns={5} />
                                     ) : sections.length === 0 ? (
                                         <p className="text-center text-muted-foreground py-8">No sections available for this course yet.</p>
                                     ) : (

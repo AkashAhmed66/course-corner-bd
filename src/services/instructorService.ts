@@ -1,5 +1,52 @@
 import api from './api';
 import { Section, Lesson } from '@/types/course';
+import { Course } from '@/types/course';
+import { PaginationInfo } from '@/types/dataTable';
+
+export interface MyCoursesResponse {
+  data: Course[];
+  pagination: PaginationInfo;
+}
+
+export interface CourseAnalyticsUser {
+  id: number;
+  name: string;
+  email: string;
+  phone?: string | null;
+  bio?: string | null;
+  avatar_url?: string | null;
+}
+
+export interface CourseAnalyticsEnrollment {
+  enrollment_id: number;
+  enrolled_at: string;
+  progress: number;
+  completed_at: string | null;
+  user: CourseAnalyticsUser;
+}
+
+export interface CourseAnalyticsReview {
+  id: number;
+  rating: number;
+  comment: string;
+  created_at: string;
+  user: CourseAnalyticsUser;
+}
+
+export interface CourseAnalyticsResponse {
+  course: any;
+  analytics: {
+    total_sales: number;
+    total_revenue: number;
+    average_rating: number;
+    total_reviews: number;
+    completed_enrollments: number;
+    in_progress_enrollments: number;
+    average_progress: number;
+  };
+  enrolled_users: CourseAnalyticsEnrollment[];
+  reviews: CourseAnalyticsReview[];
+}
 
 type LessonFormData = {
   title: string;
@@ -165,8 +212,14 @@ const appendCourseFormData = (data: InstructorCourseFormData) => {
 
 // Course Management (Instructor)
 export const instructorCourseService = {
-  getMyCourses: async () => {
-    return api.get<any>(`/my-courses`);
+  getMyCourses: async (page = 1, perPage = 10) => {
+    return api.get<MyCoursesResponse>(`/my-courses?page=${page}&per_page=${perPage}`);
+  },
+  getCourseAnalytics: async (courseId: number) => {
+    return api.get<CourseAnalyticsResponse>(`/admin/courses/${courseId}/analytics`);
+  },
+  adminEnrollUser: async (payload: { user_id: number; course_id: number }) => {
+    return api.post<any>(`/admin/enroll`, payload);
   },
   create: async (data: InstructorCourseFormData) => {
     return api.post<any>(`/courses`, appendCourseFormData(data));

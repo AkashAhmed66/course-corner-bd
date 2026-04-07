@@ -27,6 +27,7 @@ import InstructorApplications from "./pages/InstructorApplications";
 import InstructorSections from "./pages/InstructorSections";
 import InstructorLessons from "./pages/InstructorLessons";
 import InstructorCourses from "./pages/InstructorCourses";
+import CourseAnalytics from "./pages/CourseAnalytics";
 import CoursePreview from "./pages/CoursePreview";
 import AdminCourses from "./pages/AdminCourses";
 
@@ -66,6 +67,7 @@ const App = () => (
               <Route path="/instructor/sections" element={<InstructorSections />} />
               <Route path="/instructor/lessons" element={<InstructorLessons />} />
               <Route path="/instructor/courses" element={<InstructorCourses />} />
+              <Route path="/instructor/courses/:courseId/details" element={<CourseAnalytics />} />
               <Route path="/course/:courseId/preview" element={<CoursePreview />} />
               <Route path="/admin/courses" element={<AdminCourses />} />
               <Route path="*" element={<NotFound />} />

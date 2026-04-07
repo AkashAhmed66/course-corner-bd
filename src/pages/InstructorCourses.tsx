@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Edit, Trash2, Library, LayoutList, Send, Eye } from 'lucide-react';
+import { Edit, Trash2, Library, LayoutList, Send, Eye, BarChart3, UserPlus, ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from 'lucide-react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Header } from '@/components/Header';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { instructorCourseService } from '@/services/instructorService';
+import { userService } from '@/services/managementService';
 import { courseService } from '@/services/courseService'; // To fetch categories
 import { Course, Category, CourseDetail } from '@/types/course';
 import { CoursePreviewContent } from '@/components/CoursePreviewContent';
@@ -50,21 +51,28 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { PaginationInfo } from '@/types/dataTable';
+import { TableSkeleton } from '@/components/loading/PageSkeletons';
 export default function InstructorCourses() {
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, hasPermission } = useAuth();
     const { toast } = useToast();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const canViewAnalytics = hasPermission('view course analytics');
+    const canEnrollUsers = hasPermission('admin enroll users');
+
+    const [currentPage, setCurrentPage] = useState(1);
+    const [perPage, setPerPage] = useState(10);
 
     // Data states
-    const { data: courses = [], isPending: isCoursesLoading } = useQuery<Course[]>({
-        queryKey: ['instructor', 'courses'],
+    const { data: coursesResponse, isPending: isCoursesLoading } = useQuery({
+        queryKey: ['instructor', 'courses', currentPage, perPage],
         enabled: isAuthenticated,
-        queryFn: async () => {
-            const response = await instructorCourseService.getMyCourses();
-            return response.data || response;
-        },
+        queryFn: () => instructorCourseService.getMyCourses(currentPage, perPage),
     });
+
+    const courses: Course[] = coursesResponse?.data || [];
+    const pagination: PaginationInfo | null = coursesResponse?.pagination || null;
 
     const { data: categories = [] } = useQuery<Category[]>({
         queryKey: ['courses', 'categories'],
@@ -90,6 +98,11 @@ export default function InstructorCourses() {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [courseToDelete, setCourseToDelete] = useState<Course | null>(null);
     const [editingCourse, setEditingCourse] = useState<Course | null>(null);
+    const [enrollDialogOpen, setEnrollDialogOpen] = useState(false);
+    const [selectedCourseForEnroll, setSelectedCourseForEnroll] = useState<Course | null>(null);
+    const [usersForEnroll, setUsersForEnroll] = useState<Array<{ id: number; name: string; email: string }>>([]);
+    const [selectedUserId, setSelectedUserId] = useState('');
+    const [enrollLoading, setEnrollLoading] = useState(false);
     // 2. Add the Submit function
     const handleSubmitForApproval = async (courseId: number) => {
         try {
@@ -128,6 +141,42 @@ export default function InstructorCourses() {
         setThumbnailFile(null);
         setThumbnailPreview(course.thumbnail || null);
         setIsDialogOpen(true);
+    };
+
+    const handleOpenDetails = (course: Course) => {
+        navigate(`/instructor/courses/${course.id}/details`);
+    };
+
+    const handleOpenEnrollDialog = (course: Course) => {
+        navigate(`/instructor/courses/${course.id}/details?enroll=1`);
+    };
+
+    const handleViewCourse = (course: Course) => {
+        navigate(`/course/${course.id}/preview`);
+    };
+
+    const handleAdminEnroll = async () => {
+        if (!selectedCourseForEnroll || !selectedUserId) {
+            toast({ title: 'Validation', description: 'Please select a user to enroll', variant: 'destructive' });
+            return;
+        }
+
+        setEnrollLoading(true);
+        try {
+            await instructorCourseService.adminEnrollUser({
+                user_id: Number(selectedUserId),
+                course_id: selectedCourseForEnroll.id,
+            });
+
+            toast({ title: 'Success', description: 'User enrolled successfully.' });
+            setEnrollDialogOpen(false);
+            await queryClient.invalidateQueries({ queryKey: ['instructor', 'courses'] });
+
+        } catch (error: any) {
+            toast({ title: 'Error', description: error.message || 'Failed to enroll user', variant: 'destructive' });
+        } finally {
+            setEnrollLoading(false);
+        }
     };
 
     const handleSubmit = async () => {
@@ -186,7 +235,7 @@ export default function InstructorCourses() {
                                     <Library className="h-8 w-8 text-primary" />
                                     <div>
                                         <h1 className="text-3xl font-bold">My Courses</h1>
-                                        <p className="text-muted-foreground">Manage and track your courses</p>
+                                        <p className="text-muted-foreground">Manage and track {canViewAnalytics ? 'all application courses' : 'your courses'}</p>
                                     </div>
                                 </div>
 
@@ -296,13 +345,15 @@ export default function InstructorCourses() {
                             <Card>
                                 <CardContent className="pt-6">
                                     {isCoursesLoading ? (
-                                        <p className="text-center py-8">Loading courses...</p>
+                                        <TableSkeleton rows={6} columns={5} />
                                     ) : courses.length === 0 ? (
                                         <div className="text-center py-12">
                                             <p className="text-muted-foreground">You haven't created any courses yet.</p>
                                         </div>
                                     ) : (
-                                        <Table>
+                                        <div className="space-y-4">
+                                        <div className="overflow-x-auto">
+                                            <Table className="min-w-[1180px]">
                                             <TableHeader>
                                                 <TableRow>
                                                     <TableHead>Course Title</TableHead>
@@ -314,9 +365,9 @@ export default function InstructorCourses() {
                                             </TableHeader>
                                             <TableBody>
                                                 {courses.map((course) => (
-                                                    <TableRow key={course.id}>
-                                                        <TableCell className="font-medium">{course.title}</TableCell>
-                                                        <TableCell>{course.category?.name}</TableCell>
+                                                    <TableRow key={course.id} className="align-top">
+                                                        <TableCell className="max-w-[280px] whitespace-normal break-words py-4 font-medium">{course.title}</TableCell>
+                                                        <TableCell className="py-4">{course.category?.name}</TableCell>
                                                         <TableCell>
                                                             <span className={`px-2 py-1 rounded-full text-xs font-medium ${course.status === 'published' ? 'bg-green-100 text-green-700' :
                                                                     course.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
@@ -326,13 +377,14 @@ export default function InstructorCourses() {
                                                                 {course.status}
                                                             </span>
                                                         </TableCell>
-                                                        <TableCell>{course.total_students || 0}</TableCell>
-                                                        <TableCell className="text-right space-x-2">
+                                                        <TableCell className="py-4">{course.total_students || 0}</TableCell>
+                                                        <TableCell className="py-4">
+                                                            <div className="flex flex-wrap justify-end gap-2">
                                                             <Button
                                                                 variant="outline"
                                                                 size="sm"
                                                                 className="bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
-                                                                onClick={() => navigate(`/learn/${course.id}`)}
+                                                                onClick={() => handleViewCourse(course)}
                                                             >
                                                                 <Eye className="h-4 w-4 mr-1" /> View
                                                             </Button>
@@ -357,6 +409,28 @@ export default function InstructorCourses() {
                                                                 <LayoutList className="h-4 w-4 mr-1" /> Manage Sections
                                                             </Button>
 
+                                                            {canViewAnalytics && (
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    className="bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100"
+                                                                    onClick={() => handleOpenDetails(course)}
+                                                                >
+                                                                    <BarChart3 className="h-4 w-4 mr-1" /> Details
+                                                                </Button>
+                                                            )}
+
+                                                            {canEnrollUsers && (
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                                                    onClick={() => handleOpenEnrollDialog(course)}
+                                                                >
+                                                                    <UserPlus className="h-4 w-4 mr-1" /> Enroll
+                                                                </Button>
+                                                            )}
+
                                                             <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(course)}>
                                                                 <Edit className="h-4 w-4" />
                                                             </Button>
@@ -372,11 +446,75 @@ export default function InstructorCourses() {
                                                             >
                                                                 <Trash2 className="h-4 w-4" />
                                                             </Button>
+                                                            </div>
                                                         </TableCell>
                                                     </TableRow>
                                                 ))}
                                             </TableBody>
                                         </Table>
+                                        </div>
+
+                                        {pagination && (
+                                            <div className="flex items-center justify-between gap-4 px-1">
+                                                <div className="flex items-center gap-2">
+                                                    <p className="text-sm text-muted-foreground">
+                                                        Showing {pagination.from || 0} to {pagination.to || 0} of {pagination.total} results
+                                                    </p>
+                                                    <select
+                                                        value={perPage}
+                                                        onChange={(event) => {
+                                                            setPerPage(Number(event.target.value));
+                                                            setCurrentPage(1);
+                                                        }}
+                                                        className="h-8 rounded-md border border-input bg-background px-3 py-1 text-sm"
+                                                    >
+                                                        <option value={5}>5 per page</option>
+                                                        <option value={10}>10 per page</option>
+                                                        <option value={20}>20 per page</option>
+                                                        <option value={50}>50 per page</option>
+                                                    </select>
+                                                </div>
+
+                                                <div className="flex items-center gap-2">
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => setCurrentPage(1)}
+                                                        disabled={pagination.current_page === 1}
+                                                    >
+                                                        <ChevronsLeft className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => setCurrentPage(pagination.current_page - 1)}
+                                                        disabled={pagination.current_page === 1}
+                                                    >
+                                                        <ChevronLeft className="h-4 w-4" />
+                                                    </Button>
+                                                    <span className="text-sm">
+                                                        Page {pagination.current_page} of {pagination.last_page}
+                                                    </span>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => setCurrentPage(pagination.current_page + 1)}
+                                                        disabled={pagination.current_page === pagination.last_page}
+                                                    >
+                                                        <ChevronRight className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => setCurrentPage(pagination.last_page)}
+                                                        disabled={pagination.current_page === pagination.last_page}
+                                                    >
+                                                        <ChevronsRight className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        )}
+                                        </div>
                                     )}
                                 </CardContent>
                             </Card>
@@ -402,6 +540,42 @@ export default function InstructorCourses() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+
+            <Dialog open={enrollDialogOpen} onOpenChange={setEnrollDialogOpen}>
+                <DialogContent className="sm:max-w-[520px]">
+                    <DialogHeader>
+                        <DialogTitle>Enroll User to Course</DialogTitle>
+                        <DialogDescription>
+                            {selectedCourseForEnroll ? `Add a user to "${selectedCourseForEnroll.title}".` : 'Select a user to enroll.'}
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-4 py-2">
+                        <div className="space-y-2">
+                            <Label>Select User</Label>
+                            <Select value={selectedUserId} onValueChange={setSelectedUserId}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Choose a user" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {usersForEnroll.map((user) => (
+                                        <SelectItem key={user.id} value={String(user.id)}>
+                                            {user.name} ({user.email})
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setEnrollDialogOpen(false)}>Cancel</Button>
+                        <Button onClick={handleAdminEnroll} disabled={enrollLoading || !selectedUserId}>
+                            {enrollLoading ? 'Enrolling...' : 'Enroll User'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </SidebarProvider>
     );
 }

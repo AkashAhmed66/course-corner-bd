@@ -83,15 +83,13 @@ const CoursePreview = () => {
                                 {isAdmin ? 'Back to Pending Courses' : 'Back to My Courses'}
                             </Button>
 
-                            {isAdmin && (
-                                <Button
-                                    onClick={() => navigate(`/learn/${courseId}?preview=1`)}
-                                    className="bg-primary text-primary-foreground hover:bg-primary/90"
-                                >
-                                    <PlayCircle className="mr-2 h-4 w-4" />
-                                    {isSuperAdmin ? 'Preview as Enrolled' : 'Open Enrolled View'}
-                                </Button>
-                            )}
+                            <Button
+                                onClick={() => navigate(`/learn/${courseId}?preview=1`)}
+                                className="bg-primary text-primary-foreground hover:bg-primary/90"
+                            >
+                                <PlayCircle className="mr-2 h-4 w-4" />
+                                {isSuperAdmin ? 'Preview as Enrolled' : 'Open Enrolled View'}
+                            </Button>
                         </div>
 
                         {course ? (

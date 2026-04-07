@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
+import { CheckCircle2, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 
 interface AuthLayoutProps {
@@ -8,6 +8,8 @@ interface AuthLayoutProps {
   imageTitle: string;
   imageDescription: string;
   imageSrc: string;
+  isLoading?: boolean;
+  loadingText?: string;
   children: ReactNode;
   footer: ReactNode;
 }
@@ -36,6 +38,8 @@ const AuthLayout = ({
   imageTitle,
   imageDescription,
   imageSrc,
+  isLoading = false,
+  loadingText = 'Please wait...',
   children,
   footer,
 }: AuthLayoutProps) => {
@@ -66,7 +70,15 @@ const AuthLayout = ({
             </div>
         </section>
 
-        <section className="flex min-h-screen items-center bg-background p-6 sm:p-8 lg:p-12">
+        <section className="relative flex min-h-screen items-center bg-background p-6 sm:p-8 lg:p-12">
+          {isLoading && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/70 backdrop-blur-[2px]">
+              <div className="flex items-center gap-2 rounded-full border bg-white px-4 py-2 shadow-sm">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                <span className="text-sm font-medium">{loadingText}</span>
+              </div>
+            </div>
+          )}
           <div className="mx-auto w-full max-w-md space-y-6">
             <div className="space-y-2">
               <p className="text-sm font-medium uppercase tracking-[0.28em] text-primary/80">{title}</p>

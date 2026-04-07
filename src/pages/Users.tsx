@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { DataTable } from '@/components/DataTable';
 import { DataFormDialog, FormField } from '@/components/DataFormDialog';
-import { userService, roleService } from '@/services/managementService';
-import { User, Column, DataTableAction, RoleData } from '@/types/dataTable';
+import { userService, roleService, permissionService } from '@/services/managementService';
+import { User, Column, DataTableAction, RoleData, PermissionData } from '@/types/dataTable';
 import { Edit, Trash2, Users as UsersIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { SidebarProvider } from '@/components/ui/sidebar';
@@ -50,6 +50,12 @@ export function Users() {
     queryFn: () => roleService.getAll(1, 100),
   });
 
+  const { data: permissionsData } = useQuery({
+    queryKey: ['permissions', { page: 1, perPage: 100 }],
+    enabled: isAuthenticated,
+    queryFn: () => permissionService.getAll(1, 100),
+  });
+
   const users = usersData?.data || [];
   const pagination = usersData?.pagination || null;
   const columns: Column[] = useMemo(
@@ -57,6 +63,7 @@ export function Users() {
     [usersData?.columns]
   );
   const availableRoles: RoleData[] = rolesData?.data || [];
+  const availablePermissions: PermissionData[] = permissionsData?.data || [];
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
@@ -109,11 +116,17 @@ export function Users() {
   const handleSubmit = async (data: Record<string, any>) => {
     setIsSubmitting(true);
     try {
-      // Transform role IDs to the format expected by the backend
-      const { roles, ...rest } = data;
+      const { roles, permissions, ...rest } = data;
       const submitData: any = {
         ...rest,
-        role_ids: roles || [], // Assuming the backend expects role_ids
+        roles: (roles || []).map((roleId: number | string) => {
+          const matchedRole = availableRoles.find((role) => role.id.toString() === String(roleId));
+          return matchedRole?.name || roleId;
+        }),
+        permissions: (permissions || []).map((permissionId: number | string) => {
+          const matchedPermission = availablePermissions.find((permission) => permission.id.toString() === String(permissionId));
+          return matchedPermission?.name || permissionId;
+        }),
       };
 
       if (editingUser) {
@@ -193,6 +206,15 @@ export function Users() {
         label: role.name,
       })),
     },
+    {
+      name: 'permissions',
+      label: 'Permissions',
+      type: 'multiselect',
+      options: availablePermissions.map((permission) => ({
+        value: permission.id,
+        label: permission.name,
+      })),
+    },
   ];
 
   const initialFormData = editingUser
@@ -200,6 +222,7 @@ export function Users() {
         name: editingUser.name,
         email: editingUser.email,
         roles: editingUser.roles?.map((r) => r.id) || [],
+        permissions: editingUser.permissions?.map((p) => p.id) || [],
       }
     : undefined;
 

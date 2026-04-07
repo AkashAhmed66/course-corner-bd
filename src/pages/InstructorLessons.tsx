@@ -48,6 +48,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { TableSkeleton } from '@/components/loading/PageSkeletons';
 
 type CourseItem = {
     id: number;
@@ -437,7 +438,7 @@ export default function InstructorLessons() {
                                     ) : !effectiveSectionId ? (
                                         <p className="text-center text-muted-foreground py-8">Please select a section to view its lessons.</p>
                                     ) : isLessonsLoading ? (
-                                        <p className="text-center text-muted-foreground py-8">Loading lessons...</p>
+                                        <TableSkeleton rows={6} columns={6} />
                                     ) : lessons.length === 0 ? (
                                         <p className="text-center text-muted-foreground py-8">No lessons available.</p>
                                     ) : (

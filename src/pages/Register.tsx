@@ -17,9 +17,13 @@ const Register = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
 
     const result = await register(name, email, password);
 
@@ -36,6 +40,8 @@ const Register = () => {
         variant: 'destructive',
       });
     }
+
+    setIsSubmitting(false);
   };
 
   return (
@@ -45,6 +51,8 @@ const Register = () => {
       imageTitle="Build your future skill set"
       imageDescription="Create an account to save courses, complete lessons, earn certificates, and keep everything organized as you grow."
       imageSrc="/images/home_hero.jpg"
+      isLoading={isSubmitting}
+      loadingText="Creating account..."
       footer={
         <p className="text-center">
           Already have an account?{' '}
@@ -99,8 +107,8 @@ const Register = () => {
           />
         </div>
 
-        <Button type="submit" className="w-full">
-          {t('register')}
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? 'Please wait...' : t('register')}
         </Button>
       </form>
     </AuthLayout>

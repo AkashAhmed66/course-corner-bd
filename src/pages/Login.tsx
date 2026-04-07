@@ -16,9 +16,13 @@ const Login = () => {
   const { toast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
     const result = await login(email, password);
 
     console.log(`Login attempt with email: ${email} and password: ${password} - Success: ${result.success}`);
@@ -36,6 +40,8 @@ const Login = () => {
         variant: 'destructive',
       });
     }
+
+    setIsSubmitting(false);
   };
 
   return (
@@ -45,6 +51,8 @@ const Login = () => {
       imageTitle="Learn with confidence"
       imageDescription="Access structured courses, track progress, and return to your certificates and favorites from one focused dashboard."
       imageSrc="/images/home_hero.jpg"
+      isLoading={isSubmitting}
+      loadingText="Signing in..."
       footer={
         <p className="text-center">
           Don't have an account?{' '}
@@ -88,8 +96,8 @@ const Login = () => {
           />
         </div>
 
-        <Button type="submit" className="w-full">
-          {t('login')}
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? 'Please wait...' : t('login')}
         </Button>
       </form>
     </AuthLayout>

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Column, PaginationInfo, DataTableAction } from '@/types/dataTable';
 import { format } from 'date-fns';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface DataTableProps<T = any> {
   columns: Column[];
@@ -123,14 +124,23 @@ export function DataTable<T extends Record<string, any>>({
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length + (actions ? 1 : 0)}
-                  className="text-center h-24"
-                >
-                  Loading...
-                </TableCell>
-              </TableRow>
+              Array.from({ length: 6 }).map((_, rowIndex) => (
+                <TableRow key={`skeleton-${rowIndex}`}>
+                  {columns.map((column) => (
+                    <TableCell key={`${column.key}-${rowIndex}`}>
+                      <Skeleton className="h-4 w-full" />
+                    </TableCell>
+                  ))}
+                  {actions && actions.length > 0 && (
+                    <TableCell>
+                      <div className="flex justify-end gap-2">
+                        <Skeleton className="h-8 w-16" />
+                        <Skeleton className="h-8 w-16" />
+                      </div>
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))
             ) : data.length === 0 ? (
               <TableRow>
                 <TableCell
