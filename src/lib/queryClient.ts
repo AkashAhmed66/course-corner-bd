@@ -11,6 +11,8 @@ export const queryClient = new QueryClient({
       refetchOnMount: true,
       refetchOnWindowFocus: true,
       refetchOnReconnect: true,
+      refetchInterval: false,
+      refetchIntervalInBackground: false,
       retry: 1,
     },
   },
