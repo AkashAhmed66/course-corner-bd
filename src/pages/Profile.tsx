@@ -9,11 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { Share2, Facebook, Twitter, Linkedin, Github } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { profileService } from '@/services/profileService';
+import { FileText } from 'lucide-react';
 
 const normalizeAvatarSrc = (src: string | null | undefined) => {
   if (!src) return null;
@@ -28,8 +30,10 @@ const Profile = () => {
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [cvFile, setCvFile] = useState<File | null>(null);
   const [personalSaving, setPersonalSaving] = useState(false);
   const [socialSaving, setSocialSaving] = useState(false);
+  const [settingsSaving, setSettingsSaving] = useState(false);
   const [personalForm, setPersonalForm] = useState({
     name: '',
     phone: '',
@@ -40,6 +44,14 @@ const Profile = () => {
     twitter_url: '',
     linkedin_url: '',
     github_url: '',
+  });
+  const [settingsForm, setSettingsForm] = useState({
+    public_profile_enabled: false,
+    show_certificates_public: false,
+    show_enrollments_public: false,
+    show_courses_public: false,
+    show_social_links_public: true,
+    show_cv_public: false,
   });
 
   const avatarPreview = useMemo(() => {
@@ -68,6 +80,15 @@ const Profile = () => {
       twitter_url: user?.twitter_url || '',
       linkedin_url: user?.linkedin_url || '',
       github_url: user?.github_url || '',
+    });
+
+    setSettingsForm({
+      public_profile_enabled: Boolean(user?.public_profile_enabled),
+      show_certificates_public: Boolean(user?.show_certificates_public),
+      show_enrollments_public: Boolean(user?.show_enrollments_public),
+      show_courses_public: Boolean(user?.show_courses_public),
+      show_social_links_public: user?.show_social_links_public ?? true,
+      show_cv_public: Boolean(user?.show_cv_public),
     });
   }, [user]);
 
@@ -120,6 +141,24 @@ const Profile = () => {
       toast({ title: 'Error', description: error.message || 'Failed to update social links.', variant: 'destructive' });
     } finally {
       setSocialSaving(false);
+    }
+  };
+
+  const handleSettingsSave = async () => {
+    setSettingsSaving(true);
+    try {
+      await profileService.updateProfile({
+        ...settingsForm,
+        cv_file: cvFile,
+      });
+
+      setCvFile(null);
+      await refreshProfile();
+      toast({ title: 'Success', description: 'Public profile settings updated.' });
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message || 'Failed to update profile visibility.', variant: 'destructive' });
+    } finally {
+      setSettingsSaving(false);
     }
   };
 
@@ -274,6 +313,78 @@ const Profile = () => {
                   </Button>
                 </CardContent>
               </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Public Profile Settings</CardTitle>
+                  <CardDescription>Control what other users can see when they visit your public profile.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-5">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <SettingSwitch
+                      label="Enable public profile"
+                      description="Allow your profile to be viewed publicly from names and links."
+                      checked={settingsForm.public_profile_enabled}
+                      onCheckedChange={(checked) => setSettingsForm((previous) => ({ ...previous, public_profile_enabled: checked }))}
+                    />
+                    <SettingSwitch
+                      label="Show social links"
+                      description="Display your social media links publicly."
+                      checked={settingsForm.show_social_links_public}
+                      onCheckedChange={(checked) => setSettingsForm((previous) => ({ ...previous, show_social_links_public: checked }))}
+                    />
+                    <SettingSwitch
+                      label="Show certificates"
+                      description="Display earned certificates on your public profile."
+                      checked={settingsForm.show_certificates_public}
+                      onCheckedChange={(checked) => setSettingsForm((previous) => ({ ...previous, show_certificates_public: checked }))}
+                    />
+                    <SettingSwitch
+                      label="Show enrollments"
+                      description="Display current enrollments on your public profile."
+                      checked={settingsForm.show_enrollments_public}
+                      onCheckedChange={(checked) => setSettingsForm((previous) => ({ ...previous, show_enrollments_public: checked }))}
+                    />
+                    <SettingSwitch
+                      label="Show instructor courses"
+                      description="Display published courses if you are an instructor."
+                      checked={settingsForm.show_courses_public}
+                      onCheckedChange={(checked) => setSettingsForm((previous) => ({ ...previous, show_courses_public: checked }))}
+                    />
+                    <SettingSwitch
+                      label="Show CV"
+                      description="Make your uploaded CV visible to the public."
+                      checked={settingsForm.show_cv_public}
+                      onCheckedChange={(checked) => setSettingsForm((previous) => ({ ...previous, show_cv_public: checked }))}
+                    />
+                  </div>
+
+                  <div className="space-y-2 rounded-2xl border bg-muted/20 p-4">
+                    <Label htmlFor="cv-file" className="flex items-center gap-2">
+                      <FileText className="h-4 w-4" />
+                      CV Upload
+                    </Label>
+                    <Input
+                      id="cv-file"
+                      type="file"
+                      accept=".pdf,.doc,.docx"
+                      onChange={(event) => setCvFile(event.target.files?.[0] || null)}
+                    />
+                    <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                      <span>{cvFile ? cvFile.name : user?.cv_file_url ? 'Existing CV uploaded' : 'No CV uploaded yet'}</span>
+                      {user?.cv_file_url && (
+                        <a href={user.cv_file_url} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                          View current CV
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <Button onClick={handleSettingsSave} disabled={settingsSaving}>
+                    {settingsSaving ? 'Saving...' : 'Save Public Profile Settings'}
+                  </Button>
+                </CardContent>
+              </Card>
             </div>
           </main>
         </div>
@@ -283,3 +394,23 @@ const Profile = () => {
 };
 
 export default Profile;
+
+const SettingSwitch = ({
+  label,
+  description,
+  checked,
+  onCheckedChange,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) => (
+  <div className="flex items-start justify-between gap-4 rounded-2xl border bg-background/80 p-4">
+    <div className="space-y-1">
+      <p className="font-medium">{label}</p>
+      <p className="text-sm text-muted-foreground">{description}</p>
+    </div>
+    <Switch checked={checked} onCheckedChange={onCheckedChange} />
+  </div>
+);

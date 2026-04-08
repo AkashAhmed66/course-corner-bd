@@ -31,6 +31,7 @@ import CourseAnalytics from "./pages/CourseAnalytics";
 import CoursePreview from "./pages/CoursePreview";
 import AdminCourses from "./pages/AdminCourses";
 import EnrollRequests from "./pages/EnrollRequests";
+import PublicProfile from "./pages/PublicProfile";
 
 const App = () => (
   <PersistQueryClientProvider
@@ -72,6 +73,7 @@ const App = () => (
               <Route path="/course/:courseId/preview" element={<CoursePreview />} />
               <Route path="/admin/courses" element={<AdminCourses />} />
               <Route path="/admin/enroll-requests" element={<EnrollRequests />} />
+              <Route path="/public-profile/:userId" element={<PublicProfile />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </LanguageProvider>

@@ -4,6 +4,7 @@ import { Separator } from '@/components/ui/separator';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { CourseDetail as CourseDetailType } from '@/types/course';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { UserProfileLink } from '@/components/UserProfileLink';
 
 interface CoursePreviewContentProps {
     course: CourseDetailType;
@@ -43,7 +44,9 @@ export const CoursePreviewContent = ({ course }: CoursePreviewContentProps) => {
                     {course.category?.name}
                 </Badge>
                 <h1 className="mb-4 text-3xl font-extrabold tracking-tight">{course.title}</h1>
-                <p className="text-lg text-muted-foreground font-medium">by {course.instructor?.name}</p>
+                                <p className="text-lg text-muted-foreground font-medium">
+                                    by <UserProfileLink userId={course.instructor?.id} name={course.instructor?.name || 'Instructor'} />
+                                </p>
             </div>
 
             <div className="mb-8 flex flex-wrap gap-6 text-sm">

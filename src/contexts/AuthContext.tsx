@@ -11,10 +11,18 @@ interface User {
   bio?: string | null;
   avatar?: string | null;
   avatar_url?: string | null;
+  cv_file_path?: string | null;
+  cv_file_url?: string | null;
   facebook_url?: string | null;
   twitter_url?: string | null;
   linkedin_url?: string | null;
   github_url?: string | null;
+  public_profile_enabled?: boolean;
+  show_certificates_public?: boolean;
+  show_enrollments_public?: boolean;
+  show_courses_public?: boolean;
+  show_social_links_public?: boolean;
+  show_cv_public?: boolean;
   roles?: { id: number; name: string }[];
   permissions?: { id?: number; name: string }[];
   all_permissions?: Array<{ id?: number; name: string } | string>;

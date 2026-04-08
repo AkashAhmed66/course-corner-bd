@@ -22,6 +22,7 @@ import { enrollmentService } from '@/services/enrollmentService';
 import { Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { UserProfileLink } from '@/components/UserProfileLink';
 
 const CourseDetail = () => {
   const { courseId } = useParams();
@@ -343,7 +344,9 @@ const CourseDetail = () => {
                         </div>
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">{t('instructor')}</span>
-                          <span className="font-semibold">{course.instructor?.name}</span>
+                          <span className="font-semibold">
+                            <UserProfileLink userId={course.instructor?.id} name={course.instructor?.name || 'Instructor'} />
+                          </span>
                         </div>
                       </div>
 
@@ -484,7 +487,9 @@ const CourseDetail = () => {
                           <div className="flex-1">
                             <div className="flex items-center justify-between">
                               <div>
-                                <p className="font-semibold">{review.user?.name || 'Anonymous'}</p>
+                                <p className="font-semibold">
+                                  <UserProfileLink userId={review.user?.id} name={review.user?.name || 'Anonymous'} />
+                                </p>
                                 <p className="text-xs text-muted-foreground">
                                   {review.created_at
                                     ? new Date(review.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })

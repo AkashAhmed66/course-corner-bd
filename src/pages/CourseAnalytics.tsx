@@ -18,6 +18,7 @@ import { instructorCourseService, CourseAnalyticsResponse } from '@/services/ins
 import { userService } from '@/services/managementService';
 import { Course } from '@/types/course';
 import { cn } from '@/lib/utils';
+import { UserProfileLink } from '@/components/UserProfileLink';
 
 type EnrollUser = {
   id: number;
@@ -213,7 +214,9 @@ const CourseAnalytics = () => {
                             <TableBody>
                               {analytics.enrolled_users.map((item) => (
                                 <TableRow key={item.enrollment_id}>
-                                  <TableCell className="font-medium">{item.user?.name || 'N/A'}</TableCell>
+                                  <TableCell className="font-medium">
+                                    <UserProfileLink userId={item.user?.id} name={item.user?.name || 'N/A'} />
+                                  </TableCell>
                                   <TableCell>{item.user?.email || 'N/A'}</TableCell>
                                   <TableCell>{item.progress}%</TableCell>
                                 </TableRow>
@@ -232,7 +235,9 @@ const CourseAnalytics = () => {
                         ) : analytics.reviews.map((review) => (
                           <div key={review.id} className="rounded-md border p-3 space-y-1">
                             <div className="flex items-center justify-between gap-2">
-                              <p className="font-medium">{review.user?.name || 'Anonymous'}</p>
+                              <p className="font-medium">
+                                <UserProfileLink userId={review.user?.id} name={review.user?.name || 'Anonymous'} />
+                              </p>
                               <Badge variant="secondary">{review.rating}/5</Badge>
                             </div>
                             <p className="text-sm text-muted-foreground">{review.user?.email || 'N/A'}</p>
