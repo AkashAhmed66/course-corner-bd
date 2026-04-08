@@ -73,7 +73,7 @@ const TeachOnNBM = () => {
                         <section className="container py-16">
                             <Card>
                                 <CardContent className="py-14 text-center space-y-3">
-                                    <h2 className="text-2xl font-bold">This page is not available</h2>
+                                    <h2 className="text-2xl font-bold">This Page Is Not Available</h2>
                                     <p className="text-muted-foreground">
                                         You already have instructor access, so you do not need to apply again.
                                     </p>
@@ -84,7 +84,7 @@ const TeachOnNBM = () => {
                     <>
                     {/* Hero */}
                     <section className="bg-gradient-to-br from-[#1a2e44] to-[#426384] py-20 text-white text-center">
-                        <h1 className="text-4xl font-extrabold mb-3">Teach on NBM Academy</h1>
+                        <h1 className="text-4xl font-extrabold mb-3">Teach On NBM Academy</h1>
                         <p className="text-gray-300 text-lg max-w-xl mx-auto">
                             Join our growing community of instructors and make an impact. Share what you know and help others grow.
                         </p>

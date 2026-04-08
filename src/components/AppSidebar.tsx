@@ -1,4 +1,4 @@
-import { Home, Heart, TrendingUp, User, Award, LogOut, Shield, Lock, GraduationCap, Library, Layout } from 'lucide-react';
+import { Home, Heart, TrendingUp, User, Award, LogOut, Shield, Lock, GraduationCap, Library, Layout, ClipboardList } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Sidebar,
@@ -66,6 +66,14 @@ const menuItems: MenuItem[] = [
     icon: Layout,
     key: 'pending-courses',
     requiredPermissions: ['approve courses', 'reject courses'],
+    requiredRoles: ['admin', 'superadmin'],
+  },
+  {
+    title: 'Enroll Requests',
+    url: '/admin/enroll-requests',
+    icon: ClipboardList,
+    key: 'enroll-requests',
+    requiredPermissions: ['view enroll requests', 'manage enroll requests'],
     requiredRoles: ['admin', 'superadmin'],
   },
   {

@@ -7,6 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { CoursePreviewContent } from '@/components/CoursePreviewContent';
@@ -33,6 +36,12 @@ const CourseDetail = () => {
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [reviewComment, setReviewComment] = useState<string>('');
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [enrollDialogOpen, setEnrollDialogOpen] = useState(false);
+  const [requestEmail, setRequestEmail] = useState('');
+  const [countryCode, setCountryCode] = useState('+880');
+  const [contactNumber, setContactNumber] = useState('');
+  const [isSubmittingEnrollmentRequest, setIsSubmittingEnrollmentRequest] = useState(false);
+  const [isPendingRequestOverride, setIsPendingRequestOverride] = useState(false);
   const { isAuthenticated, user, hasRole } = useAuth();
 
   // Robust and fail-safe admin check
@@ -87,10 +96,31 @@ const CourseDetail = () => {
     queryFn: () => courseService.getCourseReviews(courseId as string),
   });
 
+  const { data: myEnrollRequestsResponse } = useQuery({
+    queryKey: ['enroll-requests', 'my'],
+    enabled: isAuthenticated,
+    queryFn: () => enrollmentService.getMyEnrollmentRequests(1, 50),
+  });
+
   const isEnrolled = useMemo(() => {
     if (isEnrolledOverride !== null) return isEnrolledOverride;
     return enrollments.some((e) => e.course_id === Number(courseId));
   }, [courseId, enrollments, isEnrolledOverride]);
+
+  const hasPendingEnrollRequest = useMemo(() => {
+    if (isPendingRequestOverride) {
+      return true;
+    }
+
+    const requests = myEnrollRequestsResponse?.data || [];
+    return requests.some((request) => request.course_id === Number(courseId) && request.status === 'pending');
+  }, [courseId, isPendingRequestOverride, myEnrollRequestsResponse?.data]);
+
+  useEffect(() => {
+    if (isAuthenticated && user?.email) {
+      setRequestEmail(user.email);
+    }
+  }, [isAuthenticated, user?.email]);
 
   const handleUpdateReview = async (reviewId: number) => {
     try {
@@ -130,28 +160,59 @@ const CourseDetail = () => {
       return;
     }
 
-    try {
-      setCheckingEnrollment(true);
-      await enrollmentService.enroll(Number(courseId));
+    if (hasPendingEnrollRequest) {
       toast({
-        title: 'Enrolled Successfully!',
-        description: `You are now enrolled in ${course?.title}`,
+        title: 'Request Pending',
+        description: 'Your enrollment request is waiting for admin approval.',
       });
-      setIsEnrolledOverride(true);
+      return;
+    }
+
+    setEnrollDialogOpen(true);
+  };
+
+  const handleSubmitEnrollmentRequest = async () => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+
+    if (!requestEmail || !countryCode || !contactNumber) {
+      toast({
+        title: 'Validation',
+        description: 'Email, country code, and contact number are required.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      setIsSubmittingEnrollmentRequest(true);
+      await enrollmentService.enroll({
+        course_id: Number(courseId),
+        requested_email: requestEmail,
+        country_code: countryCode,
+        contact_number: contactNumber,
+      });
+
+      toast({
+        title: 'Request Submitted',
+        description: 'Your enrollment request has been sent for admin approval.',
+      });
+
+      setEnrollDialogOpen(false);
+      setIsPendingRequestOverride(true);
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['enrollments', 'mine'] }),
-        queryClient.invalidateQueries({ queryKey: ['dashboard', 'me'] }),
-        queryClient.invalidateQueries({ queryKey: ['progress', 'me'] }),
+        queryClient.invalidateQueries({ queryKey: ['enroll-requests', 'my'] }),
       ]);
-      navigate(`/learn/${course?.id}`);
     } catch (err: any) {
       toast({
-        title: 'Enrollment Failed',
-        description: err.message || 'Could not complete enrollment.',
+        title: 'Enrollment Request Failed',
+        description: err.message || 'Could not submit enrollment request.',
         variant: 'destructive'
       });
     } finally {
-      setCheckingEnrollment(false);
+      setIsSubmittingEnrollmentRequest(false);
     }
   };
 
@@ -227,7 +288,7 @@ const CourseDetail = () => {
             <Header />
             <div className="flex flex-1 items-center justify-center">
               <div className="text-center">
-                <h1 className="text-2xl font-bold">Course not found</h1>
+                <h1 className="text-2xl font-bold">Course Not Found</h1>
                 <p className="text-muted-foreground mt-2">{(courseError as Error)?.message || "The requested course could not be found."}</p>
                 <Link to="/">
                   <Button className="mt-4">Go back home</Button>
@@ -288,9 +349,14 @@ const CourseDetail = () => {
 
                       <Separator />
 
-                      <Button onClick={handleEnroll} className="w-full" size="lg" disabled={checkingEnrollment}>
+                      <Button
+                        onClick={handleEnroll}
+                        className="w-full"
+                        size="lg"
+                        disabled={checkingEnrollment || isSubmittingEnrollmentRequest}
+                      >
                         {checkingEnrollment ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                        {isEnrolled ? "Resume Course" : t('enroll')}
+                        {isEnrolled ? 'Resume Course' : hasPendingEnrollRequest ? 'Request Pending' : t('enroll')}
                       </Button>
 
 
@@ -477,6 +543,58 @@ const CourseDetail = () => {
           <Footer />
         </div>
       </div>
+
+      <Dialog open={enrollDialogOpen} onOpenChange={setEnrollDialogOpen}>
+        <DialogContent className="sm:max-w-[460px]">
+          <DialogHeader>
+            <DialogTitle>Enrollment Request</DialogTitle>
+            <DialogDescription>
+              Provide your contact details. Admin will review and approve your enrollment request.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="request-email">Email</Label>
+              <Input
+                id="request-email"
+                type="email"
+                value={requestEmail}
+                onChange={(event) => setRequestEmail(event.target.value)}
+                placeholder="your@email.com"
+              />
+            </div>
+
+            <div className="grid grid-cols-[120px_1fr] gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="country-code">Country Code</Label>
+                <Input
+                  id="country-code"
+                  value={countryCode}
+                  onChange={(event) => setCountryCode(event.target.value)}
+                  placeholder="+880"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="contact-number">Contact Number</Label>
+                <Input
+                  id="contact-number"
+                  value={contactNumber}
+                  onChange={(event) => setContactNumber(event.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder="1712345678"
+                />
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEnrollDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSubmitEnrollmentRequest} disabled={isSubmittingEnrollmentRequest}>
+              {isSubmittingEnrollmentRequest ? 'Submitting...' : 'Submit Request'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </SidebarProvider>
   );
 };
