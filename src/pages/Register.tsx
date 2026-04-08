@@ -30,9 +30,9 @@ const Register = () => {
     if (result.success) {
       toast({
         title: 'Registration Successful',
-        description: 'Please login to continue.',
+        description: 'You are now signed in.',
       });
-      navigate('/login');
+      navigate('/dashboard');
     } else {
       toast({
         title: 'Registration Failed',

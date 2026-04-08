@@ -108,17 +108,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const register = async (name: string, email: string, password: string): Promise<{ success: boolean; error?: string }> => {
-    // Static registration
     if (name && email && password) {
       try {
+        clearAppQueryCache();
+
         const response = await apiService.post<{ token: string; refreshToken?: string; user?: User }>('/register', {
           name,
           email,
           password,
         });
 
-        // Do not save tokens or set user on registration
-        // Just return success so the UI can redirect to login
+        if (response.token) {
+          apiService.saveToken(response.token, response.refreshToken);
+        }
+
+        const registeredUser = await apiService.get<User>('/profile');
+
+        setUser(registeredUser);
+        localStorage.setItem('user', JSON.stringify(registeredUser));
+        setIsAuthenticated(true);
 
         return { success: true };
       } catch (error: any) {
