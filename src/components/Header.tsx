@@ -12,10 +12,10 @@ import {
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { resolveAssetUrl } from '@/lib/asset';
 
 const normalizeAvatarSrc = (src?: string | null) => {
-  if (!src) return undefined;
-  return src.replace('/storage//storage/', '/storage/').replace('/storage/storage/', '/storage/');
+  return resolveAssetUrl(src ?? undefined);
 };
 
 export const Header = () => {

@@ -53,6 +53,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PaginationInfo } from '@/types/dataTable';
 import { TableSkeleton } from '@/components/loading/PageSkeletons';
+import { resolveAssetUrl } from '@/lib/asset';
 export default function InstructorCourses() {
     const { isAuthenticated, hasPermission } = useAuth();
     const { toast } = useToast();
@@ -139,7 +140,7 @@ export default function InstructorCourses() {
             level: (course.level as any) || 'beginner'
         });
         setThumbnailFile(null);
-        setThumbnailPreview(course.thumbnail || null);
+        setThumbnailPreview(resolveAssetUrl(course.thumbnail) || null);
         setIsDialogOpen(true);
     };
 
@@ -213,7 +214,11 @@ export default function InstructorCourses() {
             setFormData({ title: '', category_id: '', description: '', what_you_will_learn: '', requirements: '', price: '0', level: 'beginner' });
             setThumbnailFile(null);
             setThumbnailPreview(null);
-            await queryClient.invalidateQueries({ queryKey: ['instructor', 'courses'] });
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['instructor', 'courses'] }),
+                queryClient.invalidateQueries({ queryKey: ['courses', 'public'] }),
+                editingCourse ? queryClient.invalidateQueries({ queryKey: ['courses', 'detail', editingCourse.id] }) : Promise.resolve(),
+            ]);
         } catch (error: any) {
             toast({ title: 'Error', description: error.message || 'Failed to save course', variant: 'destructive' });
         } finally {

@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { favoriteService } from '@/services/favoriteService';
 import { Course } from '@/types/course';
 import { useQueryClient } from '@tanstack/react-query';
+import { resolveAssetUrl } from '@/lib/asset';
 
 interface CourseCardProps {
   course: Course;
@@ -88,7 +89,7 @@ export const CourseCard = ({ course, onFavoriteChange }: CourseCardProps) => {
       <Card className="group overflow-hidden transition-all hover:shadow-lg h-full flex flex-col">
         <div className="relative aspect-video overflow-hidden">
           <img
-            src={course.thumbnail}
+            src={resolveAssetUrl(course.thumbnail)}
             alt={course.title}
             className="h-full w-full object-cover transition-transform group-hover:scale-105"
             onError={(e) => {

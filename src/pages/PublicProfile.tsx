@@ -13,11 +13,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { profileService, PublicProfile } from '@/services/profileService';
 import { useAuth } from '@/contexts/AuthContext';
+import { resolveAssetUrl } from '@/lib/asset';
 
-const normalizeAvatarSrc = (src?: string | null) => {
-  if (!src) return null;
-  return src.replace('/storage//storage/', '/storage/').replace('/storage/storage/', '/storage/');
-};
+const normalizeAvatarSrc = (src?: string | null) => resolveAssetUrl(src ?? undefined) ?? null;
 
 const formatDate = (value?: string | null) => {
   if (!value) return 'N/A';
@@ -208,7 +206,7 @@ const PublicProfilePage = () => {
                     <Card key={course.id} className="overflow-hidden border-border/70 shadow-sm">
                       <div className="h-40 bg-muted overflow-hidden">
                         <img
-                          src={course.thumbnail || 'https://placehold.co/1200x720?text=Course'}
+                          src={resolveAssetUrl(course.thumbnail) || 'https://placehold.co/1200x720?text=Course'}
                           alt={course.title}
                           className="h-full w-full object-cover"
                         />
@@ -261,7 +259,7 @@ const PublicProfilePage = () => {
                       <CardContent className="flex items-center gap-4 p-5">
                         <div className="h-16 w-16 overflow-hidden rounded-xl bg-muted">
                           <img
-                            src={enrollment.course?.thumbnail || 'https://placehold.co/300x200?text=Course'}
+                            src={resolveAssetUrl(enrollment.course?.thumbnail) || 'https://placehold.co/300x200?text=Course'}
                             alt={enrollment.course?.title || 'Course'}
                             className="h-full w-full object-cover"
                           />

@@ -13,14 +13,12 @@ import { Switch } from '@/components/ui/switch';
 import { Share2, Facebook, Twitter, Linkedin, Github } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { resolveAssetUrl } from '@/lib/asset';
 import { useToast } from '@/hooks/use-toast';
 import { profileService } from '@/services/profileService';
 import { FileText } from 'lucide-react';
 
-const normalizeAvatarSrc = (src: string | null | undefined) => {
-  if (!src) return null;
-  return src.replace('/storage//storage/', '/storage/').replace('/storage/storage/', '/storage/');
-};
+const normalizeAvatarSrc = (src: string | null | undefined) => resolveAssetUrl(src ?? undefined) ?? null;
 
 const Profile = () => {
   const navigate = useNavigate();

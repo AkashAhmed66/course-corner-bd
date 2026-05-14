@@ -163,7 +163,6 @@ export const Quiz = ({ questions, onComplete, passingScore = 70 }: QuizProps) =>
                     </div>
                     <div className="mt-3 space-y-1 text-sm text-muted-foreground">
                       <p>Your answer: {formatAnswers(item, itemSelectedAnswers)}</p>
-                      <p>Correct answer: {formatAnswers(item, itemCorrectAnswers)}</p>
                     </div>
                   </div>
                 );

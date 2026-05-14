@@ -17,6 +17,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Quiz } from '@/components/Quiz';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { resolveAssetUrl } from '@/lib/asset';
+const STORAGE_BASE_URL = import.meta.env.VITE_STORAGE_BASE_URL || (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api').replace(/\/api\/?$/, '');
 
 const CourseLearning = () => {
   const { courseId } = useParams();
@@ -122,7 +124,10 @@ const CourseLearning = () => {
     return <Navigate to="/dashboard" />;
   }
 
-  const getLessonVideoUrl = (lesson: Lesson) => lesson.video_url || lesson.video_file_url || null;
+  const getLessonVideoUrl = (lesson: Lesson) => {
+    const raw = lesson.video_url || lesson.video_file_url || null;
+    return raw ? resolveAssetUrl(raw) : null;
+  };
 
   const toYouTubeEmbedUrl = (rawUrl: string) => {
     try {
@@ -242,8 +247,16 @@ const CourseLearning = () => {
   const renderFilePreview = (url: string, type: 'pdf' | 'pptx' | 'file', label: string) => {
     if (!url) return null;
 
+    
     if (type === 'pdf') {
-      return <iframe src={url} className="h-[540px] w-full rounded-lg border bg-white" title={label} />;
+      return (
+        <embed
+          src={url}
+          type="application/pdf"
+          className="h-[540px] w-full rounded-lg border bg-white"
+          title={label}
+        />
+      );
     }
 
     if (type === 'pptx') {
@@ -275,6 +288,10 @@ const CourseLearning = () => {
       case 'resource': {
         const videoUrl = getLessonVideoUrl(lesson);
         const resourceType = getEffectiveResourceType(lesson);
+
+        const resolvedPdfUrl = lesson.pdf_file_url ? STORAGE_BASE_URL + "/storage/" + lesson.pdf_file_url : null;
+        const resolvedPptxUrl = lesson.pptx_file_url ? STORAGE_BASE_URL + "/storage/" + lesson.pptx_file_url : null;
+        const resolvedAttachmentUrl = lesson.attachment_file_url ? STORAGE_BASE_URL + "/storage/" + lesson.attachment_file_url : null;
 
         const renderPrimaryResource = () => {
           switch (resourceType) {
@@ -308,20 +325,20 @@ const CourseLearning = () => {
               );
 
             case 'pdf':
-              return lesson.pdf_file_url ? (
+              return resolvedPdfUrl ? (
                 <div className="space-y-2">
                   <p className="text-sm font-medium">PDF</p>
-                  {renderFilePreview(lesson.pdf_file_url, 'pdf', `${lesson.title}-pdf`)}
+                  {renderFilePreview(resolvedPdfUrl, 'pdf', `${lesson.title}-pdf`)}
                 </div>
               ) : (
                 <div className="rounded-lg border bg-muted/20 p-4 text-sm text-muted-foreground">PDF file unavailable</div>
               );
 
             case 'pptx':
-              return lesson.pptx_file_url ? (
+              return resolvedPptxUrl ? (
                 <div className="space-y-2">
                   <p className="text-sm font-medium">PPTX</p>
-                  {renderFilePreview(lesson.pptx_file_url, 'pptx', `${lesson.title}-pptx`)}
+                  {renderFilePreview(resolvedPptxUrl, 'pptx', `${lesson.title}-pptx`)}
                 </div>
               ) : (
                 <div className="rounded-lg border bg-muted/20 p-4 text-sm text-muted-foreground">PPTX file unavailable</div>
@@ -340,13 +357,13 @@ const CourseLearning = () => {
           <div className="space-y-4">
             {renderPrimaryResource()}
 
-            {lesson.attachment_file_url && (
+            {resolvedAttachmentUrl && (
               <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
                 <h3 className="text-lg font-semibold">Lesson Resources</h3>
-                {lesson.attachment_file_url && (
+                {resolvedAttachmentUrl && (
                   <div className="space-y-2">
                     <p className="text-sm font-medium">Attachment</p>
-                    {renderFilePreview(lesson.attachment_file_url, 'file', `${lesson.title}-attachment`)}
+                    {renderFilePreview(resolvedAttachmentUrl, 'file', `${lesson.title}-attachment`)}
                   </div>
                 )}
               </div>

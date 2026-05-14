@@ -5,6 +5,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { CourseDetail as CourseDetailType } from '@/types/course';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { UserProfileLink } from '@/components/UserProfileLink';
+import { resolveAssetUrl } from '@/lib/asset';
 
 interface CoursePreviewContentProps {
     course: CourseDetailType;
@@ -29,7 +30,7 @@ export const CoursePreviewContent = ({ course }: CoursePreviewContentProps) => {
             {/* Hero Image */}
             <div className="relative h-[300px] w-full overflow-hidden rounded-xl mb-8">
                 <img
-                    src={course.thumbnail}
+                    src={resolveAssetUrl(course.thumbnail)}
                     alt={course.title}
                     onError={(e) => {
                         (e.target as HTMLImageElement).src = 'https://placehold.co/1200x400?text=Course+Image';
