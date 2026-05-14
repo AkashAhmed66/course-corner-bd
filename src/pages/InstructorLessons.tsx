@@ -47,8 +47,14 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+    RadioGroup,
+    RadioGroupItem,
+} from '@/components/ui/radio-group';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { TableSkeleton } from '@/components/loading/PageSkeletons';
+import { QuizQuestion, QuizQuestionType } from '@/types/course';
 
 type CourseItem = {
     id: number;
@@ -57,15 +63,55 @@ type CourseItem = {
 
 type QuizQuestionForm = {
     question: string;
+    questionType: QuizQuestionType;
     options: string[];
-    correctAnswer: number;
+    correctAnswers: number[];
 };
 
 const createQuizQuestion = (): QuizQuestionForm => ({
     question: '',
-    options: ['', '', '', ''],
-    correctAnswer: 0,
+    questionType: 'single_answer',
+    options: ['', ''],
+    correctAnswers: [0],
 });
+
+const normalizeOptionList = (options: string[] | undefined, questionType: QuizQuestionType): string[] => {
+    if (questionType === 'yes_no') {
+        return ['Yes', 'No'];
+    }
+
+    const normalized = Array.isArray(options) ? options.map((option) => option ?? '').slice() : [];
+    while (normalized.length < 2) {
+        normalized.push('');
+    }
+
+    return normalized;
+};
+
+const normalizeCorrectAnswers = (question: QuizQuestion): number[] => {
+    if (Array.isArray(question.correctAnswers) && question.correctAnswers.length > 0) {
+        return question.correctAnswers.map((answer) => Number(answer)).filter((answer) => Number.isInteger(answer));
+    }
+
+    if (typeof question.correctAnswer === 'number') {
+        return [question.correctAnswer];
+    }
+
+    return [0];
+};
+
+const normalizeQuizQuestionType = (question: QuizQuestion): QuizQuestionType => {
+    const explicitType = question.questionType;
+    if (explicitType === 'yes_no' || explicitType === 'single_answer' || explicitType === 'multiple_answer') {
+        return explicitType;
+    }
+
+    if (Array.isArray(question.correctAnswers) && question.correctAnswers.length > 1) {
+        return 'multiple_answer';
+    }
+
+    return 'single_answer';
+};
 
 const normalizeLessonType = (lesson: Lesson): 'article' | 'resource' | 'quiz' => {
     if (lesson.type === 'video') return 'resource';
@@ -90,8 +136,12 @@ const normalizeQuizQuestions = (questions?: Lesson['quiz_questions']): QuizQuest
 
     return questions.map((question) => ({
         question: question.question || '',
-        options: Array.isArray(question.options) ? [...question.options, '', '', '', ''].slice(0, 4) : ['', '', '', ''],
-        correctAnswer: typeof question.correctAnswer === 'number' ? question.correctAnswer : 0,
+        questionType: normalizeQuizQuestionType(question),
+        options: normalizeOptionList(
+            Array.isArray(question.options) ? question.options.map((option) => String(option ?? '')) : [],
+            normalizeQuizQuestionType(question)
+        ),
+        correctAnswers: normalizeCorrectAnswers(question),
     }));
 };
 
@@ -218,13 +268,97 @@ export default function InstructorLessons() {
         );
     };
 
+    const updateQuizQuestionType = (questionIndex: number, questionType: QuizQuestionType) => {
+        setFormQuizQuestions((previous) =>
+            previous.map((question, index) => {
+                if (index !== questionIndex) return question;
+
+                if (questionType === 'yes_no') {
+                    return {
+                        ...question,
+                        questionType,
+                        options: ['Yes', 'No'],
+                        correctAnswers: [0],
+                    };
+                }
+
+                const nextOptions = normalizeOptionList(question.options, questionType);
+                const nextCorrectAnswers = questionType === 'multiple_answer'
+                    ? (question.correctAnswers.length > 0 ? question.correctAnswers : [0])
+                    : [question.correctAnswers[0] ?? 0];
+
+                return {
+                    ...question,
+                    questionType,
+                    options: nextOptions,
+                    correctAnswers: Array.from(new Set(nextCorrectAnswers)),
+                };
+            })
+        );
+    };
+
     const updateQuizOption = (questionIndex: number, optionIndex: number, value: string) => {
         setFormQuizQuestions((previous) =>
             previous.map((question, index) => {
                 if (index !== questionIndex) return question;
+                if (question.questionType === 'yes_no') return question;
+
                 const options = [...question.options];
                 options[optionIndex] = value;
                 return { ...question, options };
+            })
+        );
+    };
+
+    const addQuizOption = (questionIndex: number) => {
+        setFormQuizQuestions((previous) =>
+            previous.map((question, index) => {
+                if (index !== questionIndex || question.questionType === 'yes_no') return question;
+                return { ...question, options: [...question.options, ''] };
+            })
+        );
+    };
+
+    const removeQuizOption = (questionIndex: number, optionIndex: number) => {
+        setFormQuizQuestions((previous) =>
+            previous.map((question, index) => {
+                if (index !== questionIndex || question.questionType === 'yes_no' || question.options.length <= 2) {
+                    return question;
+                }
+
+                const options = question.options.filter((_, currentIndex) => currentIndex !== optionIndex);
+                let correctAnswers = question.correctAnswers
+                    .filter((answer) => answer !== optionIndex)
+                    .map((answer) => (answer > optionIndex ? answer - 1 : answer));
+
+                if (correctAnswers.length === 0) {
+                    correctAnswers = [0];
+                }
+
+                return { ...question, options, correctAnswers };
+            })
+        );
+    };
+
+    const toggleQuizCorrectAnswer = (questionIndex: number, optionIndex: number, checked: boolean) => {
+        setFormQuizQuestions((previous) =>
+            previous.map((question, index) => {
+                if (index !== questionIndex) return question;
+
+                if (question.questionType === 'multiple_answer') {
+                    const nextCorrectAnswers = checked
+                        ? Array.from(new Set([...question.correctAnswers, optionIndex])).sort((left, right) => left - right)
+                        : question.correctAnswers.filter((answer) => answer !== optionIndex);
+
+                    return {
+                        ...question,
+                        correctAnswers: nextCorrectAnswers.length > 0 ? nextCorrectAnswers : [optionIndex],
+                    };
+                }
+
+                return checked
+                    ? { ...question, correctAnswers: [optionIndex] }
+                    : question;
             })
         );
     };
@@ -262,22 +396,42 @@ export default function InstructorLessons() {
 
         let quizQuestions: unknown = undefined;
         if (formType === 'quiz') {
-            const normalizedQuestions = formQuizQuestions
-                .map((question) => ({
-                    question: question.question.trim(),
-                    options: question.options.map((option) => option.trim()).filter(Boolean),
-                    correctAnswer: question.correctAnswer,
-                }))
-                .filter((question) => question.question && question.options.length >= 2);
+            const normalizedQuestions = formQuizQuestions.map((question, questionIndex) => {
+                const questionText = question.question.trim();
+                const questionType = question.questionType;
+                const options = questionType === 'yes_no'
+                    ? ['Yes', 'No']
+                    : question.options.map((option) => option.trim()).filter(Boolean);
+                const correctAnswers = Array.from(
+                    new Set(question.correctAnswers.map((answer) => Number(answer)).filter((answer) => Number.isInteger(answer)))
+                ).filter((answer) => answer >= 0 && answer < options.length);
 
-            if (normalizedQuestions.length === 0) {
-                toast({
-                    title: 'Validation',
-                    description: 'Add at least one quiz question with two options.',
-                    variant: 'destructive',
-                });
-                return;
-            }
+                if (!questionText) {
+                    throw new Error(`Question ${questionIndex + 1} requires text.`);
+                }
+
+                if (questionType !== 'yes_no' && options.length < 2) {
+                    throw new Error(`Question ${questionIndex + 1} must have at least two options.`);
+                }
+
+                if (questionType === 'single_answer' || questionType === 'yes_no') {
+                    if (correctAnswers.length !== 1) {
+                        throw new Error(`Question ${questionIndex + 1} must have exactly one correct answer.`);
+                    }
+                }
+
+                if (questionType === 'multiple_answer' && correctAnswers.length < 1) {
+                    throw new Error(`Question ${questionIndex + 1} must have at least one correct answer.`);
+                }
+
+                return {
+                    question: questionText,
+                    questionType,
+                    options,
+                    correctAnswers,
+                    correctAnswer: correctAnswers[0] ?? null,
+                };
+            });
 
             quizQuestions = normalizedQuestions;
         }
@@ -331,7 +485,11 @@ export default function InstructorLessons() {
             resetForm();
             await queryClient.invalidateQueries({ queryKey: ['instructor', 'lessons', effectiveSectionId] });
         } catch (error: any) {
-            toast({ title: 'Error', description: error.message || 'Failed to save lesson', variant: 'destructive' });
+            toast({
+                title: 'Error',
+                description: error?.message || 'Failed to save lesson',
+                variant: 'destructive',
+            });
         } finally {
             setIsSubmitting(false);
         }
@@ -583,18 +741,14 @@ export default function InstructorLessons() {
 
                         {formType === 'quiz' && (
                             <div className="space-y-4 rounded-lg border bg-muted/20 p-4">
-                                <div className="flex items-center justify-between">
-                                    <Label className="text-base font-semibold">Quiz Questions</Label>
-                                    <Button type="button" variant="outline" size="sm" onClick={addQuizQuestion}>
-                                        + Add Question
-                                    </Button>
-                                </div>
-
                                 <div className="space-y-4">
                                     {formQuizQuestions.map((question, questionIndex) => (
                                         <div key={questionIndex} className="rounded-lg border bg-background p-4 space-y-4">
-                                            <div className="flex items-center justify-between gap-3">
-                                                <p className="font-medium">Question {questionIndex + 1}</p>
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div>
+                                                    <p className="font-medium">Question {questionIndex + 1}</p>
+                                                    <p className="text-xs text-muted-foreground">Choose the question type and configure the answer options below.</p>
+                                                </div>
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
@@ -604,6 +758,23 @@ export default function InstructorLessons() {
                                                 >
                                                     Remove
                                                 </Button>
+                                            </div>
+
+                                            <div>
+                                                <Label>Question type</Label>
+                                                <Select
+                                                    value={question.questionType}
+                                                    onValueChange={(value) => updateQuizQuestionType(questionIndex, value as QuizQuestionType)}
+                                                >
+                                                    <SelectTrigger className="mt-1">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="yes_no">Yes / No</SelectItem>
+                                                        <SelectItem value="single_answer">Single answer</SelectItem>
+                                                        <SelectItem value="multiple_answer">Multiple answer</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
                                             </div>
 
                                             <div>
@@ -617,39 +788,119 @@ export default function InstructorLessons() {
                                                 />
                                             </div>
 
-                                            <div className="grid gap-3 md:grid-cols-2">
-                                                {question.options.map((option, optionIndex) => (
-                                                    <div key={optionIndex} className="space-y-1">
-                                                        <Label>Option {optionIndex + 1}</Label>
-                                                        <Input
-                                                            value={option}
-                                                            onChange={(e) => updateQuizOption(questionIndex, optionIndex, e.target.value)}
-                                                            placeholder={`Option ${optionIndex + 1}`}
-                                                        />
-                                                    </div>
-                                                ))}
-                                            </div>
+                                            <div className="space-y-3">
+                                                <div className="flex items-center justify-between gap-3">
+                                                    <Label>Options</Label>
+                                                    {question.questionType !== 'yes_no' && (
+                                                        <Button type="button" variant="outline" size="sm" onClick={() => addQuizOption(questionIndex)}>
+                                                            + Add Option
+                                                        </Button>
+                                                    )}
+                                                </div>
 
-                                            <div>
-                                                <Label>Correct Answer</Label>
-                                                <Select
-                                                    value={String(question.correctAnswer)}
-                                                    onValueChange={(value) => updateQuizQuestion(questionIndex, { correctAnswer: parseInt(value, 10) })}
-                                                >
-                                                    <SelectTrigger className="mt-1">
-                                                        <SelectValue placeholder="Choose correct option" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {question.options.map((_, optionIndex) => (
-                                                            <SelectItem key={optionIndex} value={String(optionIndex)}>
-                                                                Option {optionIndex + 1}
-                                                            </SelectItem>
+                                                {question.questionType === 'yes_no' ? (
+                                                    <RadioGroup
+                                                        value={String(question.correctAnswers[0] ?? '')}
+                                                        onValueChange={(value) => toggleQuizCorrectAnswer(questionIndex, parseInt(value, 10), true)}
+                                                    >
+                                                        <div className="grid gap-3 md:grid-cols-2">
+                                                            {['Yes', 'No'].map((option, optionIndex) => (
+                                                                <div key={option} className="flex items-center justify-between rounded-lg border bg-muted/10 px-4 py-3">
+                                                                    <span className="text-sm font-medium">{option}</span>
+                                                                    <label className="flex items-center gap-2 text-sm">
+                                                                        <RadioGroupItem value={String(optionIndex)} id={`question-${questionIndex}-yesno-${optionIndex}`} />
+                                                                        Correct
+                                                                    </label>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </RadioGroup>
+                                                ) : question.questionType === 'multiple_answer' ? (
+                                                    <div className="space-y-3">
+                                                        {question.options.map((option, optionIndex) => (
+                                                            <div key={optionIndex} className="flex flex-col gap-3 rounded-lg border p-3 md:flex-row md:items-center">
+                                                                <div className="flex-1">
+                                                                    <Label className="sr-only" htmlFor={`question-${questionIndex}-option-${optionIndex}`}>
+                                                                        Option {optionIndex + 1}
+                                                                    </Label>
+                                                                    <Input
+                                                                        id={`question-${questionIndex}-option-${optionIndex}`}
+                                                                        value={option}
+                                                                        onChange={(e) => updateQuizOption(questionIndex, optionIndex, e.target.value)}
+                                                                        placeholder={`Option ${optionIndex + 1}`}
+                                                                    />
+                                                                </div>
+                                                                <div className="flex items-center gap-3">
+                                                                    <label className="flex items-center gap-2 text-sm">
+                                                                        <Checkbox
+                                                                            checked={question.correctAnswers.includes(optionIndex)}
+                                                                            onCheckedChange={(checked) => toggleQuizCorrectAnswer(questionIndex, optionIndex, checked === true)}
+                                                                        />
+                                                                        Correct
+                                                                    </label>
+                                                                    {question.options.length > 2 && (
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="ghost"
+                                                                            size="sm"
+                                                                            onClick={() => removeQuizOption(questionIndex, optionIndex)}
+                                                                        >
+                                                                            Remove
+                                                                        </Button>
+                                                                    )}
+                                                                </div>
+                                                            </div>
                                                         ))}
-                                                    </SelectContent>
-                                                </Select>
+                                                    </div>
+                                                ) : (
+                                                    <RadioGroup
+                                                        value={String(question.correctAnswers[0] ?? '')}
+                                                        onValueChange={(value) => toggleQuizCorrectAnswer(questionIndex, parseInt(value, 10), true)}
+                                                    >
+                                                        <div className="space-y-3">
+                                                            {question.options.map((option, optionIndex) => (
+                                                                <div key={optionIndex} className="flex flex-col gap-3 rounded-lg border p-3 md:flex-row md:items-center">
+                                                                    <div className="flex-1">
+                                                                        <Label className="sr-only" htmlFor={`question-${questionIndex}-option-${optionIndex}`}>
+                                                                            Option {optionIndex + 1}
+                                                                        </Label>
+                                                                        <Input
+                                                                            id={`question-${questionIndex}-option-${optionIndex}`}
+                                                                            value={option}
+                                                                            onChange={(e) => updateQuizOption(questionIndex, optionIndex, e.target.value)}
+                                                                            placeholder={`Option ${optionIndex + 1}`}
+                                                                        />
+                                                                    </div>
+                                                                    <div className="flex items-center gap-3">
+                                                                        <label className="flex items-center gap-2 text-sm">
+                                                                            <RadioGroupItem value={String(optionIndex)} id={`question-${questionIndex}-correct-${optionIndex}`} />
+                                                                            Correct
+                                                                        </label>
+                                                                        {question.options.length > 2 && (
+                                                                            <Button
+                                                                                type="button"
+                                                                                variant="ghost"
+                                                                                size="sm"
+                                                                                onClick={() => removeQuizOption(questionIndex, optionIndex)}
+                                                                            >
+                                                                                Remove
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </RadioGroup>
+                                                )}
                                             </div>
                                         </div>
                                     ))}
+                                </div>
+
+                                <div className="flex justify-end border-t pt-4">
+                                    <Button type="button" variant="outline" onClick={addQuizQuestion}>
+                                        + Add Question
+                                    </Button>
                                 </div>
                             </div>
                         )}

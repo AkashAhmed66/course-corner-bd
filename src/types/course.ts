@@ -93,11 +93,15 @@ export interface Review {
     };
 }
 
+export type QuizQuestionType = 'yes_no' | 'single_answer' | 'multiple_answer';
+
 export interface QuizQuestion {
     id?: number;
     question: string;
+    questionType?: QuizQuestionType;
     options: string[];
-    correctAnswer: number;
+    correctAnswers?: number[];
+    correctAnswer?: number;
 }
 
 export interface CourseDetail extends Course {
