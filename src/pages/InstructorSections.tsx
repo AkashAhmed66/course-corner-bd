@@ -235,7 +235,7 @@ export default function InstructorSections() {
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>
-                                                    <TableHead>ID</TableHead>
+                                                    <TableHead>SL No</TableHead>
                                                     <TableHead>Title</TableHead>
                                                     <TableHead>Order</TableHead>
                                                     <TableHead>Lessons</TableHead>
@@ -243,9 +243,9 @@ export default function InstructorSections() {
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {sections.map((section) => (
+                                                {sections.map((section, index) => (
                                                     <TableRow key={section.id}>
-                                                        <TableCell>{section.id}</TableCell>
+                                                        <TableCell>{index + 1}</TableCell>
                                                         <TableCell className="font-medium">{section.title}</TableCell>
                                                         <TableCell>{section.order}</TableCell>
                                                         <TableCell>{section.lessons?.length ?? 0}</TableCell>

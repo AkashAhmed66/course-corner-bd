@@ -603,7 +603,7 @@ export default function InstructorLessons() {
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>
-                                                    <TableHead>ID</TableHead>
+                                                    <TableHead>SL No</TableHead>
                                                     <TableHead>Title</TableHead>
                                                     <TableHead>Type</TableHead>
                                                     <TableHead>Order</TableHead>
@@ -612,9 +612,9 @@ export default function InstructorLessons() {
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {lessons.map((lesson) => (
+                                                {lessons.map((lesson, index) => (
                                                     <TableRow key={lesson.id}>
-                                                        <TableCell>{lesson.id}</TableCell>
+                                                        <TableCell>{index + 1}</TableCell>
                                                         <TableCell className="font-medium">{lesson.title}</TableCell>
                                                         <TableCell>
                                                             <span className={`px-2 py-1 rounded text-xs font-medium ${typeColors[lesson.type] ?? ''}`}>

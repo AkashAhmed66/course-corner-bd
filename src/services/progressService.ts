@@ -1,4 +1,5 @@
 import apiService from './api';
+import { Certificate } from '@/types/certificate';
 
 export interface ProgressData {
     enrollment: {
@@ -12,6 +13,13 @@ export interface ProgressData {
     completed_lessons: number;
     progress_percentage: number;
     completed_lesson_ids: number[];
+}
+
+export interface CompleteLessonResponse {
+    message: string;
+    progress: unknown;
+    course_progress: number;
+    certificate: Certificate | null;
 }
 
 export interface UserProgress {
@@ -34,11 +42,11 @@ class ProgressService {
     /**
      * Mark a lesson as complete
      */
-    async completeLesson(lessonId: number): Promise<any> {
+    async completeLesson(lessonId: number): Promise<CompleteLessonResponse> {
         const response = await apiService.post('/progress/complete-lesson', {
             lesson_id: lessonId
         });
-        return response;
+        return response as CompleteLessonResponse;
     }
 
     /**

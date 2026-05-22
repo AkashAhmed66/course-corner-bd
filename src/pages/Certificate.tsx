@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, Navigate, Link } from 'react-router-dom';
 import { Award, Download, ExternalLink } from 'lucide-react';
@@ -19,6 +20,8 @@ const CertificatePage = () => {
   const { isAuthenticated } = useAuth();
   const { t } = useLanguage();
   const { toast } = useToast();
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   const handleDownload = async () => {
     if (!certificate) return;
@@ -42,6 +45,53 @@ const CertificatePage = () => {
     enabled: isAuthenticated && !!courseId,
     queryFn: () => certificateService.getCertificateByCourseId(courseId as string),
   });
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl: string | null = null;
+
+    const loadPreview = async () => {
+      if (!certificate || !isAuthenticated) {
+        return;
+      }
+
+      setPreviewLoading(true);
+
+      try {
+        const blob = await certificateService.getCertificateBlob(certificate.course_id);
+        if (!active) {
+          return;
+        }
+
+        objectUrl = window.URL.createObjectURL(blob);
+        setPreviewUrl(objectUrl);
+      } catch (error) {
+        if (!active) {
+          return;
+        }
+
+        setPreviewUrl(null);
+        toast({
+          title: 'Preview unavailable',
+          description: (error as Error)?.message || 'Unable to load certificate preview.',
+          variant: 'destructive',
+        });
+      } finally {
+        if (active) {
+          setPreviewLoading(false);
+        }
+      }
+    };
+
+    loadPreview();
+
+    return () => {
+      active = false;
+      if (objectUrl) {
+        window.URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [certificate, isAuthenticated, toast]);
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
@@ -135,19 +185,30 @@ const CertificatePage = () => {
                 <Card className="overflow-hidden border-2 border-primary/20 shadow-xl">
                   <CardContent className="p-0">
                     <div className="relative overflow-hidden rounded-2xl bg-black">
-                      <iframe
-                        src={certificate.pdf_url || undefined}
-                        title={`${certificate.course.title} certificate`}
+                      {previewLoading && (
+                        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 text-white">
+                          Loading certificate preview...
+                        </div>
+                      )}
+                      <object
+                        data={previewUrl || undefined}
+                        type="application/pdf"
                         className="h-[82vh] min-h-[760px] w-full"
-                      />
+                      >
+                        <embed
+                          src={previewUrl || undefined}
+                          type="application/pdf"
+                          className="h-[82vh] min-h-[760px] w-full"
+                        />
+                      </object>
                       <div className="absolute right-4 top-4 flex gap-2">
                         <Button variant="secondary" className="shadow-lg" onClick={handleDownload}>
                           <Download className="mr-2 h-4 w-4" />
                           Download PDF
                         </Button>
-                        {certificate.pdf_url && (
+                        {previewUrl && (
                           <Button asChild variant="outline" className="shadow-lg bg-background/90 backdrop-blur">
-                            <a href={certificate.pdf_url} target="_blank" rel="noreferrer">
+                            <a href={previewUrl} target="_blank" rel="noreferrer">
                               <ExternalLink className="mr-2 h-4 w-4" />
                               Open
                             </a>

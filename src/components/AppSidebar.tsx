@@ -1,4 +1,4 @@
-import { Home, Heart, TrendingUp, User, Award, LogOut, Shield, Lock, GraduationCap, Library, Layout, ClipboardList } from 'lucide-react';
+import { Home, Heart, TrendingUp, User, Award, LogOut, Shield, Lock, GraduationCap, Library, Layout, ClipboardList, Tags } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Sidebar,
@@ -50,6 +50,13 @@ const menuItems: MenuItem[] = [
     url: '/permissions',
     icon: Lock,
     key: 'permissions',
+    requiredRoles: ['admin', 'superadmin'],
+  },
+  {
+    title: 'Categories',
+    url: '/categories',
+    icon: Tags,
+    key: 'categories',
     requiredRoles: ['admin', 'superadmin'],
   },
   {

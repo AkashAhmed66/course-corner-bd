@@ -20,6 +20,31 @@ class CertificateService {
     return `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'}/certificates/${courseId}/download`;
   }
 
+  async getCertificateBlob(courseId: string | number): Promise<Blob> {
+    const token = apiService.getToken();
+    if (!token) {
+      throw new Error('You are not logged in.');
+    }
+
+    const response = await fetch(
+      `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'}/certificates/${courseId}/preview`,
+      {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error('Failed to load certificate preview.');
+    }
+
+    const contentType = response.headers.get('content-type') || 'application/pdf';
+    const buffer = await response.arrayBuffer();
+    return new Blob([buffer], { type: contentType });
+  }
+
   async downloadCertificate(courseId: string | number, fileName?: string): Promise<void> {
     const token = apiService.getToken();
     if (!token) {

@@ -21,6 +21,7 @@ import NotFound from "./pages/NotFound";
 import { Users } from "./pages/Users";
 import { Roles } from "./pages/Roles";
 import { Permissions } from "./pages/Permissions";
+import Categories from "./pages/Categories";
 import TeachOnNBM from "./pages/TeachOnNBM";
 import Explore from "./pages/Explore";
 import InstructorApplications from "./pages/InstructorApplications";
@@ -63,6 +64,7 @@ const App = () => (
               <Route path="/users" element={<Users />} />
               <Route path="/roles" element={<Roles />} />
               <Route path="/permissions" element={<Permissions />} />
+              <Route path="/categories" element={<Categories />} />
               <Route path="/explore" element={<Explore />} />
               <Route path="/teach" element={<TeachOnNBM />} />
               <Route path="/instructor-applications" element={<InstructorApplications />} />

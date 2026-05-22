@@ -10,7 +10,7 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { courseService } from '@/services/courseService';
-import { progressService } from '@/services/progressService';
+import { progressService, CompleteLessonResponse } from '@/services/progressService';
 import { CourseDetail, Lesson } from '@/types/course';
 import { Loader2 } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -32,6 +32,7 @@ const CourseLearning = () => {
   const [currentLessonId, setCurrentLessonId] = useState<number | null>(null);
   const [completedLessonIds, setCompletedLessonIds] = useState<number[]>([]);
   const [progressPercentage, setProgressPercentage] = useState<number>(0);
+  const [isCompletingCourse, setIsCompletingCourse] = useState(false);
 
   const { data: course, isPending: isCoursePending } = useQuery<CourseDetail>({
     queryKey: ['courses', 'detail', courseId],
@@ -182,7 +183,7 @@ const CourseLearning = () => {
 
     try {
       const response = await progressService.completeLesson(lessonId);
-      const newProgress = response.course_progress ?? response.progress_percentage;
+      const newProgress = response.course_progress;
       if (newProgress !== undefined) {
         setProgressPercentage(newProgress);
       }
@@ -194,8 +195,10 @@ const CourseLearning = () => {
         queryClient.invalidateQueries({ queryKey: ['certificate', courseId] }),
         queryClient.invalidateQueries({ queryKey: ['certificates', 'me'] }),
       ]);
+      return response;
     } catch (error) {
       console.error('Failed to mark lesson as complete', error);
+      return null;
     }
   };
 
@@ -221,24 +224,47 @@ const CourseLearning = () => {
   };
 
   const handleCompleteCourse = async () => {
-    if (currentLesson) {
-      await markLessonComplete(currentLesson.id);
-    }
-
     if (isPreviewMode) {
       return;
     }
 
-    // Show success message
-    toast({
-      title: '🎉 Course Completed!',
-      description: 'Your certificate is being generated. Redirecting...',
-    });
+    if (currentLesson) {
+      setIsCompletingCourse(true);
 
-    // Wait a moment for the certificate to be generated and cached
-    await new Promise(resolve => setTimeout(resolve, 1000));
+      try {
+        toast({
+          title: 'Generating certificate',
+          description: 'Please wait while we create and save your certificate.',
+        });
 
-    navigate(`/certificate/${courseId}`);
+        const completionResponse = await markLessonComplete(currentLesson.id);
+
+        if (completionResponse?.certificate) {
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['certificate', courseId] }),
+            queryClient.invalidateQueries({ queryKey: ['certificates', 'me'] }),
+          ]);
+        }
+
+        toast({
+          title: '🎉 Course Completed!',
+          description: 'Your certificate is ready.',
+        });
+
+        navigate(`/certificate/${courseId}`);
+        return;
+      } catch (error) {
+        toast({
+          title: 'Course completed',
+          description: 'The certificate is still being prepared. Please open the certificate page shortly.',
+          variant: 'destructive',
+        });
+        navigate(`/certificate/${courseId}`);
+        return;
+      } finally {
+        setIsCompletingCourse(false);
+      }
+    }
   };
 
   const isFirstLesson = currentLessonIndex === 0;
@@ -517,9 +543,9 @@ const CourseLearning = () => {
                   </Button>
 
                   {isLastLesson ? (
-                    <Button onClick={handleCompleteCourse}>
-                      Complete Course
-                      <CheckCircle2 className="ml-2 h-4 w-4" />
+                    <Button onClick={handleCompleteCourse} disabled={isCompletingCourse}>
+                      {isCompletingCourse ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                      {isCompletingCourse ? 'Generating Certificate...' : 'Complete Course'}
                     </Button>
                   ) : (
                     <Button onClick={handleNextLesson}>
