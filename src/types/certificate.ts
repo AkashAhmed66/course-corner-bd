@@ -32,6 +32,7 @@ export interface CertificateVerificationData {
   instructor_name?: string | null;
   issued_at: string | null;
   verification_url?: string | null;
+  has_pdf?: boolean;
 }
 
 export interface CertificateVerificationResult {

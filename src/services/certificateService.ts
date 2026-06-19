@@ -42,6 +42,34 @@ class CertificateService {
     return `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'}/certificates/${courseId}/download`;
   }
 
+  /**
+   * Public inline-PDF URL for a verified certificate (no auth required).
+   * Used by the embedded preview on the verification page.
+   */
+  getVerifyPdfUrl(certificateNumber: string): string {
+    const base = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+    return `${base}/certificates/verify/${encodeURIComponent(certificateNumber)}/pdf`;
+  }
+
+  /**
+   * Download a verified certificate's PDF (public — no auth header needed).
+   */
+  async downloadVerifiedCertificate(certificateNumber: string, fileName?: string): Promise<void> {
+    const response = await fetch(this.getVerifyPdfUrl(certificateNumber));
+    if (!response.ok) {
+      throw new Error('Failed to download certificate.');
+    }
+    const blob = await response.blob();
+    const objectUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = fileName || `certificate-${certificateNumber}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(objectUrl);
+  }
+
   async getCertificateBlob(courseId: string | number): Promise<Blob> {
     const token = apiService.getToken();
     if (!token) {
