@@ -1,10 +1,32 @@
 import { apiService } from './index';
-import { Certificate } from '@/types/certificate';
+import { Certificate, CertificateVerificationResult } from '@/types/certificate';
 
 class CertificateService {
   async getMyCertificates(): Promise<Certificate[]> {
     const response = await apiService.get<{ data?: Certificate[] } | Certificate[]>('/certificates');
     return Array.isArray(response) ? response : (response?.data || []);
+  }
+
+  /**
+   * Publicly verify a certificate by its number (no authentication required).
+   * Used by both the QR-code landing page and the manual lookup form.
+   */
+  async verifyCertificate(certificateNumber: string): Promise<CertificateVerificationResult> {
+    const trimmed = certificateNumber.trim();
+    if (!trimmed) {
+      return { valid: false, message: 'Please enter a certificate number.' };
+    }
+
+    try {
+      return await apiService.get<CertificateVerificationResult>(
+        `/certificates/verify/${encodeURIComponent(trimmed)}`
+      );
+    } catch (error) {
+      return {
+        valid: false,
+        message: (error as { message?: string })?.message || 'No certificate was found with this number.',
+      };
+    }
   }
 
   async getCertificateByCourseId(courseId: string | number): Promise<Certificate | null> {

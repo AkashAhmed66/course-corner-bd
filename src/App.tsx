@@ -33,6 +33,7 @@ import CoursePreview from "./pages/CoursePreview";
 import AdminCourses from "./pages/AdminCourses";
 import EnrollRequests from "./pages/EnrollRequests";
 import PublicProfile from "./pages/PublicProfile";
+import VerifyCertificate from "./pages/VerifyCertificate";
 
 const App = () => (
   <PersistQueryClientProvider
@@ -76,6 +77,8 @@ const App = () => (
               <Route path="/admin/courses" element={<AdminCourses />} />
               <Route path="/admin/enroll-requests" element={<EnrollRequests />} />
               <Route path="/public-profile/:userId" element={<PublicProfile />} />
+              <Route path="/verify-certificate" element={<VerifyCertificate />} />
+              <Route path="/verify-certificate/:number" element={<VerifyCertificate />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </LanguageProvider>

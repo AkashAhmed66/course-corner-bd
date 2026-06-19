@@ -59,6 +59,11 @@ export const Header = () => {
             <Button variant="ghost">{t('explore')}</Button>
           </Link>
 
+          {/* Verify a certificate — public utility, always visible */}
+          <Link to="/verify-certificate">
+            <Button variant="ghost">Verify</Button>
+          </Link>
+
           {/* Teach on NBM button —  visible when user is authenticated and on home page*/}
             {isAuthenticated && !isInstructor && location.pathname !== '/' && (
     <Link to="/teach">

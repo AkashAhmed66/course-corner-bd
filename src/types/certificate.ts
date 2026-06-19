@@ -15,6 +15,7 @@ export interface Certificate {
   pdf_path: string | null;
   pdf_url: string | null;
   download_url: string | null;
+  verification_url?: string | null;
   user: CertificateUser;
   course: Pick<Course, 'id' | 'title' | 'slug'> & {
     instructor?: {
@@ -22,4 +23,19 @@ export interface Certificate {
       name?: string;
     } | null;
   };
+}
+
+export interface CertificateVerificationData {
+  certificate_number: string;
+  recipient_name: string;
+  course_title: string;
+  instructor_name?: string | null;
+  issued_at: string | null;
+  verification_url?: string | null;
+}
+
+export interface CertificateVerificationResult {
+  valid: boolean;
+  message?: string;
+  data?: CertificateVerificationData;
 }
